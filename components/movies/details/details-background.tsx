@@ -18,8 +18,10 @@ import type { Series } from "@/types/series";
  *   whole full-screen image every frame, which big screens choke on.
  * - Its own GPU layer (translateZ + will-change), so scrolling only moves the
  *   content above it and never repaints the blur.
- * - A mid-size (w780) source: blurred and shaded, so more pixels than that
- *   are never seen — w1280 here was just a second big download per page.
+ * - A tiny (w92, ~2 KB) source and no CSS blur: stretched to the screen it is
+ *   already soft, and under the shade and vignette it reads as the same
+ *   blurred backdrop. The blur filter on a w780 image had to be re-applied
+ *   to the full-screen layer while the page scrolled.
  */
 export function DetailsBackground({ record }: { record: Movie | Series }) {
   return <BlurredPageBackdrop path={detailsBackgroundPath(record)} />;
@@ -31,12 +33,17 @@ export function detailsBackgroundPath(record: Movie | Series): string | null {
   return stills[1]?.imageURL ?? stills[0]?.imageURL ?? record.backgroundImg_URL ?? null;
 }
 
+/** A TMDB image URL at w92 (other URLs as they are). */
+function smallTmdb(url: string) {
+  return url.replace(/\/t\/p\/(w\d+|original)\//, "/t/p/w92/");
+}
+
 /**
  * The fixed, blurred, shaded page background itself — also used by the actor
  * page, which shows the background of the title it was opened from.
  */
 export function BlurredPageBackdrop({ path, src: imageSrc }: { path?: string | null; src?: string }) {
-  const src = imageSrc ?? tmdbImage(path, "w780");
+  const src = imageSrc ? smallTmdb(imageSrc) : tmdbImage(path, "w92");
   if (!src) return null;
 
   return (
