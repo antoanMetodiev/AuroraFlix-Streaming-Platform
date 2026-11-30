@@ -550,6 +550,7 @@ export const elDictionary = {
   "footer.watchlist": "Λίστα παρακολούθησης",
   "footer.orderTitle": "Παράγγειλε τίτλο",
   "footer.privacy": "Απόρρητο",
+  "footer.dmca": "Πνευματικά δικαιώματα (DMCA)",
   "footer.terms": "Όροι",
   "footer.cookies": "Cookies",
   "footer.contact": "Επικοινωνία",

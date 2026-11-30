@@ -784,6 +784,7 @@ export const dictionary = {
   "footer.watchlist": { en: "Watchlist", bg: "Списък за гледане" },
   "footer.orderTitle": { en: "Order a title", bg: "Поръчай заглавие" },
   "footer.privacy": { en: "Privacy", bg: "Поверителност" },
+  "footer.dmca": { en: "Copyright (DMCA)", bg: "Авторски права (DMCA)" },
   "footer.terms": { en: "Terms", bg: "Условия" },
   "footer.cookies": { en: "Cookies", bg: "Бисквитки" },
   "footer.contact": { en: "Contact", bg: "Контакти" },

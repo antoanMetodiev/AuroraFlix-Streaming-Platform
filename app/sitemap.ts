@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: SITE_URL, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/movies`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/series`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/dmca`, changeFrequency: "yearly", priority: 0.2 },
     ...ALL_GENRES.flatMap((genre): MetadataRoute.Sitemap => [
       { url: `${SITE_URL}/movies/genres/${encodeURIComponent(genre)}`, changeFrequency: "daily", priority: 0.7 },
       { url: `${SITE_URL}/series/genres/${encodeURIComponent(genre)}`, changeFrequency: "daily", priority: 0.7 },

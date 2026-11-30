@@ -9,6 +9,7 @@ import { SimilarTitlesSection } from "@/components/movies/details/similar-titles
 import { TrackLastViewed } from "@/components/movies/details/track-last-viewed";
 import { NavSection } from "@/components/movies/details/nav-section";
 import { SectionNav } from "@/components/movies/details/section-nav";
+import { AdminTakedown } from "@/components/movies/details/admin-takedown";
 import {
   LazyCastSection,
   LazyImageGallery,
@@ -49,6 +50,9 @@ export function CinemaRecordDetailsPage({
             type={type}
           />
         </NavSection>
+
+        {/* Admin only: take the title down on a copyright request (see /dmca). */}
+        <AdminTakedown type={type} tmdbId={record.tmdbId} title={record.title} />
 
         {/* Streams in on its own, so the rest of the page doesn't wait for it. */}
         <NavSection id="info" label="facts.title">

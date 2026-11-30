@@ -9,7 +9,7 @@ const FOOTER_COLUMNS = [
   { titleKey: "footer.browse", itemKeys: ["footer.movies", "footer.series", "footer.genres", "footer.newReleases"] },
   { titleKey: "footer.company", itemKeys: ["footer.about", "footer.careers", "footer.press", "footer.partners"] },
   { titleKey: "footer.community", itemKeys: ["footer.blog", "footer.support", "footer.watchlist", "footer.orderTitle"] },
-  { titleKey: "footer.legal", itemKeys: ["footer.privacy", "footer.terms", "footer.cookies", "footer.contact"] },
+  { titleKey: "footer.legal", itemKeys: ["footer.privacy", "footer.dmca", "footer.terms", "footer.cookies", "footer.contact"] },
 ] as const satisfies { titleKey: TranslationKey; itemKeys: TranslationKey[] }[];
 
 /**
@@ -25,6 +25,7 @@ const FOOTER_LINKS: Partial<Record<TranslationKey, string>> = {
   "footer.watchlist": "/watchlist",
   "footer.orderTitle": "/order",
   "footer.privacy": "/privacy",
+  "footer.dmca": "/dmca",
 };
 
 const SOCIAL_ICONS = [

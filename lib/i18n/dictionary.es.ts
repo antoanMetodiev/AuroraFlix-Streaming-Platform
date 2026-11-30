@@ -550,6 +550,7 @@ export const esDictionary = {
   "footer.watchlist": "Mi lista",
   "footer.orderTitle": "Pedir un título",
   "footer.privacy": "Privacidad",
+  "footer.dmca": "Derechos de autor (DMCA)",
   "footer.terms": "Términos",
   "footer.cookies": "Cookies",
   "footer.contact": "Contacto",
