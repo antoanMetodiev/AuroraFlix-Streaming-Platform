@@ -62,14 +62,15 @@ const COPY = {
 } as const satisfies Record<Locale, { title: string; paragraphs: readonly string[]; moviesHeading: string; seriesHeading: string }>;
 
 /**
- * A single title's page — /movies/{slug}, /series/{id} (not their genres/ or
- * search/ listings) and /actors/{id}. The intro is left off those: repeated on
- * every one of thousands of details pages, its ~150 words and 38 genre links
- * outweighed the page's own content (a ~40-word plot), so Google saw them as
- * near-duplicates ("crawled — currently not indexed").
+ * The pages the "watch online" title and paragraphs are for: the homepage,
+ * the /movies and /series listings and their genre pages — the ones meant to
+ * rank for those words. Everywhere else (a movie's, series' or actor's page,
+ * the watchlist, playlists…) only the two rows of genre links show: repeated
+ * on thousands of details pages, the ~150 words outweighed the page's own
+ * content (a ~40-word plot), so Google saw them as near-duplicates.
  */
-function isSingleTitlePage(pathname: string) {
-  return /^\/(movies|series)\/(?!genres(\/|$)|search(\/|$))[^/]+\/?$/.test(pathname) || pathname.startsWith("/actors/");
+function isIntroPage(pathname: string) {
+  return pathname === "/" || /^\/(movies|series)(\/genres\/[^/]+)?\/?$/.test(pathname);
 }
 
 export function SeoIntro() {
@@ -78,10 +79,7 @@ export function SeoIntro() {
   const copy = COPY[locale];
   const Title = pathname === "/" ? "h1" : "h2";
 
-  // The root layout's fade into the footer (-mt-48 h-48) sits right above
-  // this — an empty block of the same height keeps it over blank space
-  // instead of over the bottom of the page's own content.
-  if (isSingleTitlePage(pathname)) return <div aria-hidden className="h-48" />;
+  const withIntro = isIntroPage(pathname);
 
   function genreLinkLabel(genre: string, type: "movie" | "series") {
     if (locale === "bg") return genreHeading(genre, type);
@@ -93,14 +91,18 @@ export function SeoIntro() {
   return (
     <section className="relative z-10 px-6 pt-16 pb-4 sm:px-10 lg:px-16">
       <div className="mx-auto max-w-7xl border-t border-white/10 pt-12">
-        <Title className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{copy.title}</Title>
-        <div className="mt-4 flex max-w-4xl flex-col gap-3 text-sm leading-relaxed text-foreground/65 sm:text-base">
-          {copy.paragraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-        </div>
+        {withIntro && (
+          <>
+            <Title className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{copy.title}</Title>
+            <div className="mt-4 flex max-w-4xl flex-col gap-3 text-sm leading-relaxed text-foreground/65 sm:text-base">
+              {copy.paragraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+          </>
+        )}
 
-        <div className="mt-10 grid gap-8 sm:grid-cols-2">
+        <div className={`grid gap-8 sm:grid-cols-2 ${withIntro ? "mt-10" : ""}`}>
           {(["movie", "series"] as const).map((type) => (
             <nav key={type} aria-label={type === "movie" ? copy.moviesHeading : copy.seriesHeading}>
               <h2 className="text-sm font-semibold text-foreground/85">
