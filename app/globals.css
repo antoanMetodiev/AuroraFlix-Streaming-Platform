@@ -105,20 +105,8 @@ p {
   font-kerning: normal;
 }
 
-/* Site-wide scrollbar — hidden (scrolling still works).
-   To restore the styled scrollbar, delete this block and uncomment the one below. */
-* {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-/* Previous styled scrollbar:
+/* Site-wide scrollbar — the styled one (restored 2026-11-30; it was hidden
+   from 2026-11-03). Carousels still hide theirs with .scrollbar-none. */
 * {
   scrollbar-width: thin;
   scrollbar-color: #e5e5e5 var(--surface);
@@ -149,7 +137,6 @@ p {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
-*/
 
 /* Infinite marquee rows (trending movies / series on the homepage) */
 @keyframes marquee {
