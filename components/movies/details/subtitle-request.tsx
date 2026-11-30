@@ -17,7 +17,8 @@ const POLL_MS: Partial<Record<Status, number>> = { searching: 5_000, queued: 60_
  * Above the players, only when this movie / episode has no Bulgarian
  * subtitle of ours: "Add subtitles". Signed-in viewers file a request (see
  * app/api/subtitles/request) — OpenSubtitles + Subdl are searched right
- * away, otherwise the title is machine-translated within about an hour.
+ * away, otherwise the title is machine-translated within about 3 hours
+ * (the "requested subtitles" routine runs every 3 hours).
  * Watches the request while the page is open and calls `onReady` once the
  * subtitle exists, so the player picks it up without a reload.
  */
