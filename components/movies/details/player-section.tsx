@@ -3,7 +3,6 @@
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import { AudioLines, Captions, History, MonitorPlay, Play, RotateCcw, ShieldCheck, X } from "lucide-react";
-import { useInViewOnce } from "@/lib/use-in-view-once";
 import { Spinner } from "@/components/ui/loader";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { useTranslation } from "@/lib/i18n/locale-context";
@@ -622,11 +621,6 @@ export const PlayerSection = forwardRef<
   forwardedRef
 ) {
   const { t } = useTranslation();
-
-  const {
-    ref,
-    inView,
-  } = useInViewOnce<HTMLDivElement>(0.2);
 
   const [isFrameLoading, setIsFrameLoading] =
     useState(true);
@@ -1279,19 +1273,10 @@ export const PlayerSection = forwardRef<
 
   return (
     <div ref={forwardedRef}>
-      <section
-        ref={ref}
-        // While in the big view the section carries no `translate` at all:
-        // any transform on an ancestor becomes the containing block for
-        // `position: fixed`, which would shrink the big view to this section.
-        className={`mx-auto flex max-w-[80rem] flex-col items-center px-4 py-16 transition-all duration-700 sm:px-6 sm:py-20 ${
-          isBigView
-            ? "opacity-100"
-            : inView
-              ? "translate-y-0 opacity-100"
-              : "translate-y-14 opacity-0"
-        }`}
-      >
+      {/* No transform here (nor an entrance animation): a transform on an
+          ancestor becomes the containing block for `position: fixed`, which
+          would shrink the big view to this section. */}
+      <section className="mx-auto flex max-w-[80rem] flex-col items-center px-4 py-16 sm:px-6 sm:py-20">
         {/*
          * All players are laid out as one always-visible segmented control
          * instead of a dropdown — viewers didn't notice the old closed

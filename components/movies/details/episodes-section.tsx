@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { BellRing, Clock, RefreshCw } from "lucide-react";
 import { getSeasonEpisodes, getSeasonOptions, orderEpisodes } from "@/lib/episodes";
 import { checkForNewEpisodes } from "@/lib/api-public";
-import { useInViewOnce } from "@/lib/use-in-view-once";
 import { Spinner } from "@/components/ui/loader";
 import { ModernSelect } from "@/components/ui/modern-select";
 import { EpisodeCard } from "@/components/movies/details/episode-card";
@@ -35,7 +34,6 @@ export function EpisodesSection({
 }) {
   const router = useRouter();
   const { t } = useTranslation();
-  const { ref, inView } = useInViewOnce<HTMLElement>(0.1);
 
   const orderedEpisodes = orderEpisodes(episodes);
   const seasons = getSeasonOptions(orderedEpisodes);
@@ -86,10 +84,7 @@ export function EpisodesSection({
   if (episodes.length === 0) return null;
 
   return (
-    <section
-      ref={ref}
-      className={`reveal mx-auto my-16 max-w-[90rem] px-4 sm:my-24 sm:px-6 ${inView ? "" : "reveal-hidden"}`}
-    >
+    <section className="mx-auto my-16 max-w-[90rem] px-4 sm:my-24 sm:px-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4 sm:mb-5">
         <SectionHeading className="mb-0">{t("sections.episodes")}</SectionHeading>
 

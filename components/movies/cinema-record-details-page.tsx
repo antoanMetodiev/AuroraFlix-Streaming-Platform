@@ -15,7 +15,6 @@ import {
   LazyCommentsSection,
 } from "@/components/movies/details/lazy-sections";
 
-import { Reveal } from "@/components/ui/reveal";
 import { tmdbImage } from "@/lib/tmdb";
 
 import type { Movie } from "@/types/movie";
@@ -60,13 +59,11 @@ export function CinemaRecordDetailsPage({
 
         {record.trailerURL && (
           <NavSection id="trailer" label="sections.trailer">
-            <Reveal>
-              <TrailerSection
-                trailerURL={
-                  record.trailerURL
-                }
-              />
-            </Reveal>
+            <TrailerSection
+              trailerURL={
+                record.trailerURL
+              }
+            />
           </NavSection>
         )}
 
@@ -92,7 +89,6 @@ export function CinemaRecordDetailsPage({
             </NavSection>
           )}
 
-        {/* Series: the episodes section runs its own float-up entrance. */}
         {type === "series" ? (
           <NavSection id="watch" label="sections.episodes">
             <SeriesWatchSection
@@ -102,7 +98,6 @@ export function CinemaRecordDetailsPage({
         ) : (
           record.videoURL && (
             <NavSection id="watch" label="sections.watch">
-              <Reveal>
                 <PlayerSection
                   videoUrl={
                     record.videoURL
@@ -118,7 +113,6 @@ export function CinemaRecordDetailsPage({
                     "w1280"
                   )}
                 />
-              </Reveal>
             </NavSection>
           )
         )}
@@ -131,12 +125,10 @@ export function CinemaRecordDetailsPage({
         </NavSection>
 
         <NavSection id="comments" label="comments.title">
-          <Reveal>
-            <LazyCommentsSection
-              recordId={record.id}
-              type={type}
-            />
-          </Reveal>
+          <LazyCommentsSection
+            recordId={record.id}
+            type={type}
+          />
         </NavSection>
 
 

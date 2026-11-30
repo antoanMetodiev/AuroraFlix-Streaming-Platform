@@ -5,9 +5,9 @@ import Image from "next/image";
 
 /**
  * The blurred page background's image, faded in once it has actually
- * loaded instead of popping in half-decoded: it rises from black while
- * gently settling from a slight zoom. Only opacity and transform animate
- * (both GPU-composited) — never the blur itself, which big screens choke on.
+ * loaded instead of popping in half-decoded. Only the opacity animates — no
+ * zoom: scaling a full-screen blurred image re-blurs it every frame, which
+ * made the first scroll after opening a page stutter.
  */
 export function BackdropImage({ src }: { src: string }) {
   const [isLoaded, setIsLoaded] = useState(false);
@@ -21,9 +21,7 @@ export function BackdropImage({ src }: { src: string }) {
       sizes="100vw"
       onLoad={() => setIsLoaded(true)}
       // scale-110 (the resting state) pushes the blur's soft, see-through edges off-screen.
-      className={`object-cover blur-md transition-[opacity,transform] duration-[1800ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        isLoaded ? "scale-110 opacity-100" : "scale-[1.18] opacity-0"
-      }`}
+      className={`scale-110 object-cover blur-md transition-opacity duration-700 ease-out ${isLoaded ? "opacity-100" : "opacity-0"}`}
     />
   );
 }

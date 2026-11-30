@@ -7,7 +7,6 @@ import { tmdbImage } from "@/lib/tmdb";
 import { calculateAge } from "@/lib/dates";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { setPendingActor } from "@/lib/actor-session";
-import { useInViewOnce } from "@/lib/use-in-view-once";
 import { useHorizontalScroll } from "@/lib/use-horizontal-scroll";
 import { CarouselArrowButton } from "@/components/ui/carousel-arrow-button";
 import { SectionHeading } from "@/components/movies/details/section-heading";
@@ -20,16 +19,12 @@ const FALLBACK_ACTOR_IMAGE =
 export function CastSection({ cast, backgroundImgUrl }: { cast: Actor[]; backgroundImgUrl?: string | null }) {
   const router = useRouter();
   const { t } = useTranslation();
-  const { ref, inView } = useInViewOnce<HTMLElement>(0.3);
   const { containerRef, canScrollLeft, canScrollRight, scrollBy, dragHandlers } = useHorizontalScroll<HTMLDivElement>([cast]);
 
   if (cast.length === 0) return null;
 
   return (
-    <section
-      ref={ref}
-      className={`reveal mx-auto max-w-[100rem] px-4 pt-4 pb-16 sm:px-6 sm:pb-24 ${inView ? "" : "reveal-hidden"}`}
-    >
+    <section className="mx-auto max-w-[100rem] px-4 pt-4 pb-16 sm:px-6 sm:pb-24">
       {/* The arrows sit in the heading row — over the track they covered the cards. */}
       <SectionHeading
         aside={

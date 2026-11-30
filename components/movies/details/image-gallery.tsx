@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { Maximize2 } from "lucide-react";
 import { tmdbImage } from "@/lib/tmdb";
 import { getImagesByType } from "@/lib/images";
-import { useInViewOnce } from "@/lib/use-in-view-once";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 
 // Only ever needed once someone clicks a thumbnail, so it has no business
@@ -23,14 +22,13 @@ const LOAD_MORE_STEP = 8;
 
 export function ImageGallery({ images }: { images: MediaImage[] }) {
   const { t } = useTranslation();
-  const { ref, inView } = useInViewOnce<HTMLElement>(0.3);
   const [activeType, setActiveType] = useState<ImageType>("BACKDROP");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   // The index into `visible` the lightbox opened on — not the clicked image's
   // URL — so its own prev/next arrows can page through the same on-screen set.
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   // Only after the viewer switches tabs do the tiles animate in (one after
-  // another) — on first view the section's own scroll reveal does that.
+  // another) — on first view they are simply there.
   const [hasSwitched, setHasSwitched] = useState(false);
 
   const allOfType = getImagesByType(images, activeType);
@@ -48,8 +46,8 @@ export function ImageGallery({ images }: { images: MediaImage[] }) {
   };
 
   return (
-    <section ref={ref} className="mx-auto mt-16 mb-24 max-w-[110rem] px-4 sm:mt-20 sm:mb-32 sm:px-6">
-      <div className={`reveal flex flex-wrap items-center justify-between gap-4 ${inView ? "" : "reveal-hidden"}`}>
+    <section className="mx-auto mt-16 mb-24 max-w-[110rem] px-4 sm:mt-20 sm:mb-32 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <SectionHeading className="mb-0">{t("sections.images")}</SectionHeading>
 
         <div className="relative grid grid-cols-2 gap-1 rounded-full border border-foreground/10 bg-foreground/5 p-1">
@@ -96,7 +94,7 @@ export function ImageGallery({ images }: { images: MediaImage[] }) {
             style={hasSwitched ? { animationDelay: `${Math.min(index, 8) * 45}ms` } : undefined}
             className={`group relative w-full cursor-pointer overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/10 transition-all duration-300 outline-none hover:-translate-y-1 hover:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] hover:ring-white/30 focus-visible:ring-2 focus-visible:ring-white ${
               activeType === "BACKDROP" ? "aspect-[21.3/11.8]" : "aspect-[22/30]"
-            } ${hasSwitched ? "animate-card-in" : inView ? "opacity-100" : "opacity-0"}`}
+            } ${hasSwitched ? "animate-card-in" : ""}`}
           >
             <FadeInImage
               // Tiles are at most ~27vw wide; the lightbox loads the big version.
