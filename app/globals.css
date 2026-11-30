@@ -658,3 +658,9 @@ html {
 .animate-recap-bar {
   animation: recap-bar linear forwards;
 }
+
+/* ScrollHoverGuard (components/layout/scroll-hover-guard.tsx): no hover
+   effects, no hover previews while the page is scrolling. */
+html[data-scrolling] body {
+  pointer-events: none;
+}

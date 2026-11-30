@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Film, Flame, Play, Tv, Volume2 } from "lucide-react";
 import { tmdbImage, getMovieSlug, getMovieId } from "@/lib/tmdb";
@@ -43,7 +42,14 @@ export function CinemaRecordCard({
   const href = type === "series" ? `/series/${(record as Series).tmdbId}` : `/movies/${getMovieSlug(record as Movie)}`;
   // w500: the tile is ~150–250 CSS px wide, so this stays sharp even at a
   // phone's 3x density, at about half the bytes of w780.
+  // Three widths; the browser picks by the card's rendered size and the
+  // screen's density (images are unoptimized — next.config.ts — so this
+  // hand-written srcSet is the only way to get that): a 1x desktop takes
+  // w342 instead of w500 (~35-40% fewer bytes), phones and retina w500/w780.
   const poster = tmdbImage(record.posterImgURL, "w500");
+  const posterSrcSet = record.posterImgURL
+    ? `${tmdbImage(record.posterImgURL, "w342")} 342w, ${poster} 500w, ${tmdbImage(record.posterImgURL, "w780")} 780w`
+    : undefined;
   const year = record.releaseDate?.split("-")[0];
   const rating = record.tmdbRating ? Math.max(0, Math.min(10, Number(record.tmdbRating) || 0)) : null;
   const TypeIcon = type === "movie" ? Film : Tv;
@@ -169,13 +175,16 @@ export function CinemaRecordCard({
       >
         <div className="relative aspect-2/3 w-full overflow-hidden rounded-2xl ring-1 ring-white/10 transition-all duration-500 ease-out group-hover:ring-white/25 group-hover:shadow-[0_30px_60px_-18px_rgba(0,0,0,0.75)]">
           {poster && (
-            <Image
+            // eslint-disable-next-line @next/next/no-img-element -- needs a hand-written srcSet (see posterSrcSet)
+            <img
               src={poster}
+              srcSet={posterSrcSet}
               alt={record.title}
-              fill
               loading={eager ? "eager" : "lazy"}
+              fetchPriority={eager ? "high" : undefined}
+              decoding="async"
               sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 19vw, (min-width: 640px) 30vw, 46vw"
-              className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.08]"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.08]"
             />
           )}
 
@@ -278,7 +287,9 @@ export function CinemaRecordCard({
           }`}
         >
           <div className="relative aspect-video w-full overflow-hidden bg-black">
-            {galleryImages.map((src, index) => (
+            {/* Only the frame on show and the next one: all five at once was
+                ~0.5 MB per hovered card, piling up as the mouse crossed the grid. */}
+            {galleryImages.slice(0, (showGallery ? activeIndex : 0) + 2).map((src, index) => (
               <FadeInImage
                 key={src}
                 src={src}

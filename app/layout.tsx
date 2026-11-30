@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/footer";
 import { SeoIntro } from "@/components/home/seo-intro";
 import { Reveal } from "@/components/ui/reveal";
 import { ScrollToTopOnNavigate } from "@/components/layout/scroll-to-top-on-navigate";
+import { ScrollHoverGuard } from "@/components/layout/scroll-hover-guard";
 import { LocaleProvider } from "@/lib/i18n/locale-context";
 import { getMessages } from "@/lib/i18n/messages/get-messages";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
@@ -120,6 +121,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
           >
             <ScrollToTopOnNavigate />
+            <ScrollHoverGuard />
             <SiteHeader />
             {/* isolate: everything a page renders shares one stacking layer, so
                 no z-index inside a page (hover previews, carousel arrows, the
