@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import { slowScrollTo } from "@/lib/smooth-scroll";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
@@ -21,6 +21,10 @@ export function SectionNav() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
 
+  // Which sections exist. They stream in late (facts, similar titles) or
+  // render nothing at all, so the list is re-read when the page changes —
+  // coalesced (300 ms): while the page loads and hydrates the DOM changes
+  // hundreds of times.
   useEffect(() => {
     const readStops = () => {
       const next = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-section]"))
@@ -30,62 +34,86 @@ export function SectionNav() {
         prev.length === next.length && prev.every((stop, i) => stop.id === next[i].id) ? prev : next
       );
     };
-
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const line = window.innerHeight * ACTIVE_LINE;
-        let current: string | null = null;
-        for (const el of document.querySelectorAll<HTMLElement>("[data-nav-section]")) {
-          if (el.offsetHeight > 0 && el.getBoundingClientRect().top <= line) current = el.id;
-        }
-        // At the very bottom the last short sections can never reach the line.
-        const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-        if (atBottom) {
-          const all = document.querySelectorAll<HTMLElement>("[data-nav-section]");
-          const last = Array.from(all).reverse().find((el) => el.offsetHeight > 0);
-          if (last) current = last.id;
-        }
-        setActiveId(current);
-        setVisible(window.scrollY > window.innerHeight * 0.3);
-      });
-    };
-
     readStops();
-    update();
-
-    // Sections stream in late, so the list is re-read when the page changes —
-    // but coalesced: while the page is still loading and hydrating, the DOM
-    // changes hundreds of times, and measuring every section on each one
-    // (offsetHeight, getBoundingClientRect) was a big part of the jank on
-    // the first scroll.
     let rescan = 0;
     const observer = new MutationObserver(() => {
       window.clearTimeout(rescan);
-      rescan = window.setTimeout(() => {
-        readStops();
-        update();
-      }, 300);
+      rescan = window.setTimeout(readStops, 300);
     });
     observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-
     return () => {
-      cancelAnimationFrame(frame);
       window.clearTimeout(rescan);
       observer.disconnect();
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
     };
   }, []);
 
-  if (stops.length < 2) return null;
+  // Which one is current, and whether the rail shows at all — both from
+  // IntersectionObservers, with no scroll listener: measuring every section
+  // (getBoundingClientRect) on each scroll frame forced the browser to finish
+  // its pending style/layout work right there, a 60 ms hitch when a scroll
+  // started at the top of the page.
+  const stopIds = stops.map((stop) => stop.id).join(",");
+  useEffect(() => {
+    const ids = stopIds ? stopIds.split(",") : [];
+    const sections = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => el !== null);
+    if (sections.length === 0) return;
+
+    // A section is current while it crosses a thin band ACTIVE_LINE down the
+    // screen; between two sections the last one stays current.
+    const crossing = new Set<string>();
+    let footerInView = false;
+    const pick = () => {
+      // At the very bottom the last short sections can never reach the line.
+      if (footerInView) return setActiveId(ids[ids.length - 1]);
+      const current = ids.filter((id) => crossing.has(id)).pop();
+      if (current) setActiveId(current);
+    };
+    const band = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) crossing.add(entry.target.id);
+          else crossing.delete(entry.target.id);
+        }
+        pick();
+      },
+      { rootMargin: `-${ACTIVE_LINE * 100}% 0px -${100 - ACTIVE_LINE * 100 - 1}% 0px` }
+    );
+    sections.forEach((section) => band.observe(section));
+
+    const footer = document.querySelector("footer");
+    const bottom = new IntersectionObserver(([entry]) => {
+      footerInView = entry.isIntersecting;
+      pick();
+    });
+    if (footer) bottom.observe(footer);
+
+    return () => {
+      band.disconnect();
+      bottom.disconnect();
+    };
+  }, [stopIds]);
+
+  // Shown once the page is scrolled 30% of a screen down: a 1px marker there,
+  // gone above the top of the screen = scrolled past it.
+  const markerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const marker = markerRef.current;
+    if (!marker) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0)
+    );
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, []);
+  const marker = <div ref={markerRef} aria-hidden className="pointer-events-none absolute top-[30vh] left-0 h-px w-px" />;
+
+  if (stops.length < 2) return marker;
 
   const activeIndex = Math.max(0, stops.findIndex((stop) => stop.id === activeId));
 
   return (
+    <>
+    {marker}
     <nav
       aria-label={t("sections.navLabel")}
       className={`group/nav fixed top-1/2 right-5 z-30 hidden -translate-y-1/2 transition-all duration-500 xl:block ${
@@ -140,5 +168,6 @@ export function SectionNav() {
         })}
       </ol>
     </nav>
+    </>
   );
 }
