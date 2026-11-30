@@ -13,8 +13,6 @@ import type { TrendingShowcaseItem } from "@/components/home/trending-showcase";
 import { getMovieSlug } from "@/lib/tmdb";
 import { HomeBackdrop } from "@/components/home/home-backdrop";
 import { RecapPill } from "@/components/recap/recap-pill";
-import { SeasonalEffects } from "@/components/home/seasonal-effects";
-import { SeasonalToggle } from "@/components/home/seasonal-toggle";
 import { getTrendingMovies, getTrendingSeries } from "@/lib/api";
 import { marqueeMovies, marqueeSeries } from "@/lib/data/home-marquee";
 import type { HeroItem } from "@/components/home/hero-item";
@@ -161,16 +159,8 @@ export default function Home() {
 
 			{/* PAYMENTS DISABLED: <LazyPricingSection /> */}
 
-			{/* "Your week" in the middle; the seasonal effects switch on the right of the same row. */}
-			<div className="mx-auto grid w-full max-w-[100rem] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-6 sm:px-6">
-				<span aria-hidden />
-				{/* A fixed middle slot, so the switch stays right even when there's no recap yet. */}
-				<div className="flex justify-center">
-					<RecapPill />
-				</div>
-				<div className="flex justify-end">
-					<SeasonalToggle />
-				</div>
+			<div className="mx-auto flex w-full max-w-[100rem] justify-center px-4 pt-6 sm:px-6">
+				<RecapPill />
 			</div>
 
 			<Reveal>
@@ -185,8 +175,6 @@ export default function Home() {
 			<Suspense fallback={null}>
 				<TrendingShowcaseSection />
 			</Suspense>
-
-			<SeasonalEffects />
 
 			<LazyTrendingSection movies={marqueeMovies} series={marqueeSeries} />
 
