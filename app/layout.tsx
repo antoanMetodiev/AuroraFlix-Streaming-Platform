@@ -3,7 +3,6 @@ import { Geist_Mono, Manrope, Noto_Serif_Display } from "next/font/google";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Footer } from "@/components/layout/footer";
 import { SeoIntro } from "@/components/home/seo-intro";
-import { Reveal } from "@/components/ui/reveal";
 import { ScrollToTopOnNavigate } from "@/components/layout/scroll-to-top-on-navigate";
 import { ScrollHoverGuard } from "@/components/layout/scroll-hover-guard";
 import { LocaleProvider } from "@/lib/i18n/locale-context";
@@ -133,9 +132,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   "watch online" intro + genre links, then the footer. Page
                   roots are flex-1, so a short page still pins these to the
                   bottom of the screen. z-[2]: above the fade below. */}
-              <Reveal className="relative z-[2]">
+              <div className="relative z-[2]">
                 <SeoIntro />
-              </Reveal>
+              </div>
               {/* Fades the page background (the blurred poster, where a page
                   has one) out into the footer's solid black. z-[1], not
                   negative: pages whose root is isolated paint their backdrop

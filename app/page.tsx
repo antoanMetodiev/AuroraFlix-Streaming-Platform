@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense, cache } from "react";
-import { Reveal } from "@/components/ui/reveal";
 import { HeroSection } from "@/components/home/hero-section";
 import {
 	// PAYMENTS DISABLED: LazyPricingSection, LazyCheckoutResultOverlay
@@ -163,13 +162,9 @@ export default function Home() {
 				<RecapPill />
 			</div>
 
-			<Reveal>
-				<LazyContinueWatchingSection />
-			</Reveal>
+			<LazyContinueWatchingSection />
 
-			<Reveal>
-				<LazyLastViewedSection />
-			</Reveal>
+			<LazyLastViewedSection />
 
 			{/* Streams in after the hero, behind its own boundary — never holds up the page. */}
 			<Suspense fallback={null}>

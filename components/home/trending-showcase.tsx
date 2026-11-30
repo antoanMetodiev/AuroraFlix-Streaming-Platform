@@ -12,7 +12,6 @@ import Link from "next/link";
 import { Flame, Star } from "lucide-react";
 import { tmdbImage } from "@/lib/tmdb";
 import { useInView } from "@/lib/use-in-view";
-import { useInViewOnce } from "@/lib/use-in-view-once";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useTranslation } from "@/lib/i18n/locale-context";
 
@@ -238,7 +237,6 @@ function ShowcaseBlock({
   flipped: boolean;
 }) {
   const { t } = useTranslation();
-  const { ref, inView } = useInViewOnce<HTMLElement>(0.15);
   // Desktop (3 columns) is what the server renders; phones switch to 2 right
   // after hydration — the section sits well below the fold, so it's unseen.
   const isPhone = useMediaQuery("(max-width: 639px)");
@@ -251,11 +249,7 @@ function ShowcaseBlock({
   }));
 
   return (
-    <section
-      ref={ref}
-      aria-label={heading}
-      className={`reveal relative overflow-hidden py-14 sm:py-20 ${inView ? "" : "reveal-hidden"}`}
-    >
+    <section aria-label={heading} className="relative overflow-hidden py-14 sm:py-20">
       {/* Soft glow behind the columns, on whichever side they sit. */}
       <div
         aria-hidden
