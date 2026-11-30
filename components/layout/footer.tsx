@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FaFacebook, FaInstagram, FaTwitter, FaYoutube } from "react-icons/fa";
+import { ShieldCheck } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 
@@ -9,7 +10,7 @@ const FOOTER_COLUMNS = [
   { titleKey: "footer.browse", itemKeys: ["footer.movies", "footer.series", "footer.genres", "footer.newReleases"] },
   { titleKey: "footer.company", itemKeys: ["footer.about", "footer.careers", "footer.press", "footer.partners"] },
   { titleKey: "footer.community", itemKeys: ["footer.blog", "footer.support", "footer.watchlist", "footer.orderTitle"] },
-  { titleKey: "footer.legal", itemKeys: ["footer.privacy", "footer.dmca", "footer.terms", "footer.cookies", "footer.contact"] },
+  { titleKey: "footer.legal", itemKeys: ["footer.privacy", "footer.terms", "footer.cookies", "footer.contact"] },
 ] as const satisfies { titleKey: TranslationKey; itemKeys: TranslationKey[] }[];
 
 /**
@@ -25,7 +26,6 @@ const FOOTER_LINKS: Partial<Record<TranslationKey, string>> = {
   "footer.watchlist": "/watchlist",
   "footer.orderTitle": "/order",
   "footer.privacy": "/privacy",
-  "footer.dmca": "/dmca",
 };
 
 const SOCIAL_ICONS = [
@@ -48,6 +48,15 @@ export function Footer() {
           <p className="text-sm leading-relaxed text-foreground/70">
             © {new Date().getFullYear()} AuroraFlix. {t("footer.rights")}
           </p>
+
+          {/* The copyright / takedown page stands out from every other footer link. */}
+          <Link
+            href="/dmca"
+            className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/[0.07] px-4 py-2 text-sm font-semibold text-foreground shadow-[0_0_18px_-6px_rgba(255,255,255,0.35)] transition-colors duration-300 hover:border-white/50 hover:bg-white/[0.12]"
+          >
+            <ShieldCheck size={16} aria-hidden />
+            {t("footer.dmca")}
+          </Link>
 
           <p className="text-sm text-foreground/50">
             {t("footer.tagline")}{" "}
