@@ -1,4 +1,5 @@
 import { forbidden, isAdminRequest } from "@/lib/admin";
+import { getSessionAuth } from "@/lib/clerk-auth";
 
 export const runtime = "nodejs";
 
@@ -6,7 +7,8 @@ export const runtime = "nodejs";
  * The admin's "Remove (DMCA)" button on a details page (see /dmca): deletes
  * the movie / series and blocks its TMDB id so nothing adds it back —
  * lumo-movies-svc / lumo-series-svc POST /admin/remove-title, which only
- * the internal service secret opens. Admin only; checked here.
+ * the internal service secret opens (their protected paths also want an
+ * X-Clerk-User-Id: the admin's). Admin only; checked here.
  *
  *   POST {type: "movie" | "series", tmdbId, reason?} → {title, removed}
  */
@@ -17,6 +19,8 @@ const SERVICES = {
 
 export async function POST(request: Request) {
   if (!(await isAdminRequest(request))) return forbidden();
+  const { userId } = await getSessionAuth(request);
+  if (!userId) return forbidden();
 
   let body: { type?: unknown; tmdbId?: unknown; reason?: unknown };
   try {
@@ -35,6 +39,7 @@ export async function POST(request: Request) {
       headers: {
         "Content-Type": "application/json",
         "X-Internal-Api-Key": process.env.INTERNAL_SERVICE_SECRET ?? "",
+        "X-Clerk-User-Id": userId,
       },
       body: JSON.stringify({ tmdbId, reason }),
       cache: "no-store",
