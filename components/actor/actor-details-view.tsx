@@ -191,7 +191,7 @@ export function ActorDetailsView({
   const bioIsLong = biography.length > BIO_PREVIEW_CHARS;
 
   return (
-    <div className="relative flex-1 w-full overflow-x-hidden">
+    <div className="relative flex-1 w-full overflow-x-clip">
       {/* The background of the title this actor was opened from — same still, blur and shade. */}
       <BlurredPageBackdrop path={pending.backgroundPath} />
 

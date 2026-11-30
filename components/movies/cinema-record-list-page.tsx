@@ -54,7 +54,7 @@ export function CinemaRecordListPage({
   const listType = type === "movie" ? "movies" : "series";
 
   return (
-    <div className="relative isolate flex flex-1 w-full flex-col overflow-x-hidden">
+    <div className="relative isolate flex flex-1 w-full flex-col overflow-x-clip">
       <ListBackground />
 
       {/*

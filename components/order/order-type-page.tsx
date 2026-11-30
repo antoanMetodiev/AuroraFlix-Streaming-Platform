@@ -7,7 +7,7 @@ export function OrderTypePage({ type }: { type: "movie" | "series" }) {
   const { t } = useTranslation();
 
   return (
-    <div className="relative flex-1 w-full overflow-x-hidden">
+    <div className="relative flex-1 w-full overflow-x-clip">
       <div className="relative">
         <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-3xl flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
           <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">

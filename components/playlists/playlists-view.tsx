@@ -30,7 +30,7 @@ export function PlaylistsView() {
       : [];
 
   return (
-    <div className="relative flex-1 w-full overflow-x-hidden">
+    <div className="relative flex-1 w-full overflow-x-clip">
       <div className="mx-auto max-w-6xl px-4 pt-10 pb-20 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16">
         <LibraryHero
           title={t("playlists.title")}

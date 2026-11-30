@@ -78,7 +78,7 @@ export function WeeklyRecapView() {
   }, [recap, locale]);
 
   return (
-    <div className="relative flex-1 w-full overflow-x-hidden">
+    <div className="relative flex-1 w-full overflow-x-clip">
       <div className="mx-auto flex max-w-3xl flex-col items-center px-4 pt-10 pb-24 sm:pt-14">
         <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">{t("recap.title")}</h1>
         <div className="mt-5 flex gap-2 rounded-full border border-white/10 bg-white/[0.04] p-1">
