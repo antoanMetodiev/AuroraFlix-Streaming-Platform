@@ -9,6 +9,7 @@ import { useTranslation } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 import { AdblockPrompt } from "@/components/movies/details/adblock-prompt";
 import { AdminSubtitleNote } from "@/components/movies/details/admin-subtitle-note";
+import { SubtitleRequest } from "@/components/movies/details/subtitle-request";
 import { SubtitleOverlay } from "@/components/movies/details/subtitle-overlay";
 import { useWatchingPresence } from "@/lib/use-watching-presence";
 import { useEstimatedProgressRecorder, useWatchProgressRecorder } from "@/lib/use-watch-progress-recorder";
@@ -661,6 +662,12 @@ export const PlayerSection = forwardRef<
     ownSubtitles && ownSubtitles.url === subtitleCheckUrl
       ? ownSubtitles
       : null;
+  // The check URL the subtitle check answered "none" (404) for — only then
+  // is <SubtitleRequest> offered; a slow / down service offers nothing.
+  const [missingSubtitlesFor, setMissingSubtitlesFor] = useState<string | null>(null);
+  const subtitlesMissing = missingSubtitlesFor !== null && missingSubtitlesFor === subtitleCheckUrl;
+  // Bumped when a requested subtitle is ready, to run the check again.
+  const [subtitleRecheck, setSubtitleRecheck] = useState(0);
   const subtitleUrl = currentOwnSubtitles?.url;
 
   /**
@@ -984,13 +991,16 @@ export const PlayerSection = forwardRef<
       }
     }
 
-    fetch(url, { cache: "force-cache" })
+    // After a request was fulfilled the browser's copy is stale — ask again.
+    fetch(url, { cache: subtitleRecheck ? "reload" : "force-cache" })
       .then((res) => {
         if (cancelled) return;
         if (!res.ok) {
+          if (res.status === 404) setMissingSubtitlesFor(url);
           dropSubtitleOnlyPlayer();
           return;
         }
+        setMissingSubtitlesFor(null);
         setOwnSubtitles({
           url,
           vidsrc: !hasStartedRef.current || activePlayerRef.current !== 1,
@@ -1013,7 +1023,7 @@ export const PlayerSection = forwardRef<
     return () => {
       cancelled = true;
     };
-  }, [subtitleCheckUrl]);
+  }, [subtitleCheckUrl, subtitleRecheck]);
 
   /**
    * Whether ZenoPlay has a Bulgarian-dubbed stream of this movie (via
@@ -1290,6 +1300,17 @@ export const PlayerSection = forwardRef<
             tmdbId={vidsrcRef.tmdbId}
             season={vidsrcRef.kind === "tv" ? vidsrcRef.season : undefined}
             episode={vidsrcRef.kind === "tv" ? vidsrcRef.episode : undefined}
+          />
+        )}
+
+        {/* No Bulgarian subtitle of ours for this movie / episode: let viewers ask for one. */}
+        {vidsrcRef && subtitlesMissing && (
+          <SubtitleRequest
+            kind={vidsrcRef.kind}
+            tmdbId={vidsrcRef.tmdbId}
+            season={vidsrcRef.kind === "tv" ? vidsrcRef.season : undefined}
+            episode={vidsrcRef.kind === "tv" ? vidsrcRef.episode : undefined}
+            onReady={() => setSubtitleRecheck((n) => n + 1)}
           />
         )}
 
