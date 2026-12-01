@@ -177,6 +177,7 @@ export const esDictionary = {
   "player.player": "Reproductor",
   "player.choose": "Elige un reproductor",
   "player.hint": "¿No carga, va lento, quieres mejor calidad o no tiene subtítulos? Prueba otro reproductor.",
+  "player.syncHint": "¿Subtítulos adelantados o atrasados? Cambia de reproductor o ajústalo en los ajustes de subtítulos → «Sincronía» (Antes / Después).",
   "subRequest.title": "Aún no hay subtítulos en búlgaro",
   "subRequest.hint": "Pídelos y los buscamos al momento — si no están en ningún sitio, los traducimos en unas 3 horas.",
   "subRequest.button": "Añadir subtítulos",

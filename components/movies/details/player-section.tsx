@@ -2,7 +2,7 @@
 
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { preconnect } from "react-dom";
-import { AudioLines, Captions, History, MonitorPlay, Play, RotateCcw, ShieldCheck, X } from "lucide-react";
+import { AudioLines, Captions, History, MonitorPlay, Play, RotateCcw, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 import { Spinner } from "@/components/ui/loader";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { useTranslation } from "@/lib/i18n/locale-context";
@@ -1334,6 +1334,11 @@ export const PlayerSection = forwardRef<
                 </p>
                 <p className="text-xs text-white/60 sm:text-sm">
                   {t("player.hint")}
+                </p>
+                {/* Subtitle timing: our overlay players have a Sync control; embedded ones don't, so switching player is the other way out. */}
+                <p className="mt-1 flex items-start gap-1.5 text-xs text-amber-200/80 sm:text-sm">
+                  <SlidersHorizontal size={14} className="mt-0.5 shrink-0" aria-hidden />
+                  <span>{t("player.syncHint")}</span>
                 </p>
               </div>
             </div>

@@ -270,6 +270,10 @@ export const dictionary = {
     en: "Not loading, slow, want better quality or no subtitles? Try another player.",
     bg: "Не тръгва, бави, търсиш по-добро качество или няма субтитри? Пробвай друг плейър.",
   },
+  "player.syncHint": {
+    en: "Subtitles too early or late? Switch player, or fix it in the subtitle settings → “Sync” (Earlier / Later).",
+    bg: "Субтитрите избързват или закъсняват? Смени плейъра или ги нагласи от настройките на субтитрите → „Синхрон“ (По-рано / По-късно).",
+  },
   "subRequest.title": { en: "No Bulgarian subtitles yet", bg: "Още няма български субтитри" },
   "subRequest.hint": {
     en: "Ask for them and we'll look right away — if nobody has them, we'll translate them within about 3 hours.",
