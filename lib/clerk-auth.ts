@@ -29,6 +29,11 @@ export async function getSessionAuth(request: Request) {
   return requestState.toAuth() ?? { userId: null, getToken: async () => null };
 }
 
+/** The Clerk backend client — server-only admin reads (lib/admin-users.ts). */
+export function clerkBackend() {
+  return clerkClient;
+}
+
 export async function getClerkUser(request: Request) {
   const auth = await getSessionAuth(request);
   if (!auth.userId) return null;

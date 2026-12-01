@@ -81,7 +81,6 @@ export const dictionary = {
   "nav.closeMenu": { en: "Close menu", bg: "Затвори менюто" },
   "nav.openSearch": { en: "Open search", bg: "Отвори търсенето" },
   "nav.closeSearch": { en: "Close search", bg: "Затвори търсенето" },
-  "nav.linkedinAria": { en: "LinkedIn", bg: "LinkedIn" },
   "nav.languageAria": { en: "Switch language", bg: "Смени езика" },
   "nav.signIn": { en: "Sign in", bg: "Вход" },
   "nav.signUp": { en: "Sign up", bg: "Регистрация" },
@@ -774,7 +773,6 @@ export const dictionary = {
   "status.browseMovies": { en: "Browse movies", bg: "Разгледай филмите" },
   "status.browseSeries": { en: "Browse series", bg: "Разгледай сериалите" },
 
-  "footer.tagline": { en: "made by", bg: "направено от" },
   "footer.rights": { en: "All rights reserved.", bg: "Всички права запазени." },
   "footer.browse": { en: "Browse", bg: "Разгледай" },
   "footer.company": { en: "Company", bg: "Компания" },

@@ -186,8 +186,9 @@ export function DiscoverFilters({
             { value: "provider", label: "🛠 Само от доставчици" },
             { value: "cam", label: "🛠 Само CAM превод" },
             { value: "actors", label: "🛠 Преводи (актьори, заглавия) →" },
+            { value: "users", label: "🛠 Потребители →" },
           ]}
-          onChange={(value) => router.push(value === "actors" ? "/admin/actors" : value ? `/${type}?subs=${value}` : `/${type}`)}
+          onChange={(value) => router.push(value === "actors" ? "/admin/actors" : value === "users" ? "/admin/users" : value ? `/${type}?subs=${value}` : `/${type}`)}
           className="w-full lg:w-auto"
         />
       )}

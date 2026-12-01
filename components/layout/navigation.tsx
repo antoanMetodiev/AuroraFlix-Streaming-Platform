@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { /* Crown, */ Download, Menu, X } from "lucide-react";
 import dynamic from "next/dynamic";
 // IOS DISABLED: FaApple (the iPhone icon) is back with it.
-import { FaAndroid, /* FaApple, */ FaLinkedin } from "react-icons/fa";
+import { FaAndroid /* , FaApple */ } from "react-icons/fa";
 import { NavLinks } from "@/components/layout/nav-links";
 import { NavSearch } from "@/components/layout/nav-search";
 import { LanguageSelect } from "@/components/layout/language-select";
@@ -145,16 +145,6 @@ export function Navigation() {
 
       <AuthNav className="hidden md:block" />
 
-      <a
-        href="https://www.linkedin.com/in/antoan-metodiev-875518303"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={t("nav.linkedinAria")}
-        className={`${NAV_ICON_BUTTON} max-md:hidden`}
-      >
-        <FaLinkedin size={16} />
-      </a>
-
       {/* Rightmost on desktop; on phones the language toggle lives in the menu, next to the account. */}
       <div className="hidden md:block">
         <LanguageSelect />
@@ -177,7 +167,7 @@ export function Navigation() {
        * The primary destinations (home/movies/series/watchlist/order) now
        * live in the floating MobileTabBar at the bottom of the screen, so
        * this sheet only holds the secondary stuff there's no room for down
-       * there: pricing, account/language, and the LinkedIn/credit line.
+       * there: pricing and account/language.
        */}
       <div
         className={`${NAV_PANEL} absolute top-13 right-0 z-40 flex w-60 origin-top-right flex-col gap-1 p-2 transition-all duration-200 ease-out md:hidden ${
@@ -215,17 +205,6 @@ export function Navigation() {
             <LanguageSelect />
           </div>
         </div>
-
-        <a
-          href="https://www.linkedin.com/in/antoan-metodiev-875518303"
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => setIsOpen(false)}
-          className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-foreground/75 transition-colors hover:bg-foreground/10 hover:text-foreground"
-        >
-          <FaLinkedin size={17} />
-          LinkedIn
-        </a>
 
         <a
           href={ANDROID_APK_URL}

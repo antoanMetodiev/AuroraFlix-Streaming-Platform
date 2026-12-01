@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader } from "@/components/ui/loader";
+import { AdminNav } from "@/components/admin/admin-shared";
 
 type Progress = { done: number; last24h: number; last7d: number };
 type LocaleStats = Progress & { locale: string; biographies: number; placesOfBirth: number };
@@ -56,9 +57,7 @@ export function AdminActorTranslations() {
 
   return (
     <div className="mx-auto max-w-[100rem] px-4 pt-6 pb-16 sm:px-6">
-      <p className="inline-flex items-center gap-2 rounded-full border border-violet-300/30 bg-violet-500/15 px-3 py-1 text-xs font-bold tracking-wide text-violet-200 uppercase">
-        🛠 Админ
-      </p>
+      <AdminNav />
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Преводи</h1>

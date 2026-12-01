@@ -57,18 +57,6 @@ export function Footer() {
             <ShieldCheck size={16} aria-hidden />
             {t("footer.dmca")}
           </Link>
-
-          <p className="text-sm text-foreground/50">
-            {t("footer.tagline")}{" "}
-            <a
-              href="https://www.linkedin.com/in/antoan-metodiev-875518303"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-foreground/80 underline decoration-foreground/25 underline-offset-4 transition-colors duration-300 hover:text-foreground hover:decoration-foreground/70"
-            >
-              Antoan Metodiev
-            </a>
-          </p>
           <ul className="flex gap-3">
             {SOCIAL_ICONS.map(({ Icon, label }) => (
               <li key={label}>
