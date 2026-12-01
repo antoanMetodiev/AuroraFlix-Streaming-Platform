@@ -7,6 +7,7 @@ import { PlayerSection } from "@/components/movies/details/player-section";
 import { SeriesWatchSection } from "@/components/movies/details/series-watch-section";
 import { SimilarTitlesSection } from "@/components/movies/details/similar-titles-section";
 import { TrackLastViewed } from "@/components/movies/details/track-last-viewed";
+import { ScrollToTopOnEnter } from "@/components/movies/details/scroll-to-top-on-enter";
 import { NavSection } from "@/components/movies/details/nav-section";
 import { SectionNav } from "@/components/movies/details/section-nav";
 import { AdminTakedown } from "@/components/movies/details/admin-takedown";
@@ -34,6 +35,7 @@ export function CinemaRecordDetailsPage({
     // of its own (overflow-y turns auto), which drew a second, 11px scrollbar
     // inside the page and squeezed the banner once scrollbars were visible.
     <div className="relative isolate -mt-16 flex-1 w-full overflow-x-clip">
+      <ScrollToTopOnEnter recordKey={`${type}:${record.tmdbId ?? record.id}`} />
       <DetailsBackground record={record} />
 
       <TrackLastViewed

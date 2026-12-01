@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef } from "react";
-import { Bookmark, Clapperboard, Home, ListVideo, PlusCircle, Tv } from "lucide-react";
+import { Clapperboard, Home, LibraryBig, ListVideo, PlusCircle, Tv } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 
@@ -13,7 +13,8 @@ export const NAV_LINKS = [
   { href: "/", labelKey: "nav.home", icon: Home },
   { href: "/movies", labelKey: "nav.movies", icon: Clapperboard },
   { href: "/series", labelKey: "nav.series", icon: Tv },
-  { href: "/watchlist", labelKey: "nav.watchlist", icon: Bookmark },
+  // Saved + liked titles (tabs on the page), hence "Library", not "Watchlist".
+  { href: "/watchlist", labelKey: "nav.watchlist", icon: LibraryBig },
   { href: "/playlists", labelKey: "nav.playlists", icon: ListVideo },
   { href: "/order", labelKey: "nav.order", icon: PlusCircle },
 ] as const satisfies { href: string; labelKey: TranslationKey; icon: unknown }[];
