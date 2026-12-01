@@ -185,8 +185,9 @@ export function DiscoverFilters({
             { value: "machine", label: "🛠 Само машинен превод" },
             { value: "provider", label: "🛠 Само от доставчици" },
             { value: "cam", label: "🛠 Само CAM превод" },
+            { value: "actors", label: "🛠 Актьори: преводи →" },
           ]}
-          onChange={(value) => router.push(value ? `/${type}?subs=${value}` : `/${type}`)}
+          onChange={(value) => router.push(value === "actors" ? "/admin/actors" : value ? `/${type}?subs=${value}` : `/${type}`)}
           className="w-full lg:w-auto"
         />
       )}
