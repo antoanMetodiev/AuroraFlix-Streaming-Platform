@@ -274,6 +274,11 @@ export const dictionary = {
     en: "Subtitles too early or late? Switch player, or fix it in the subtitle settings → “Sync” (Earlier / Later).",
     bg: "Субтитрите избързват или закъсняват? Смени плейъра или ги нагласи от настройките на субтитрите → „Синхрон“ (По-рано / По-късно).",
   },
+  // The Android app has no subtitle Sync control (embedded players only), so it says just this.
+  "player.syncHintSwitch": {
+    en: "Subtitles too early or late? Try another player.",
+    bg: "Субтитрите избързват или закъсняват? Пробвай друг плейър.",
+  },
   "subRequest.title": { en: "No Bulgarian subtitles yet", bg: "Още няма български субтитри" },
   "subRequest.hint": {
     en: "Ask for them and we'll look right away — if nobody has them, we'll translate them within about 3 hours.",
