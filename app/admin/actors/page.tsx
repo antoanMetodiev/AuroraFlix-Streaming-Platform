@@ -3,7 +3,7 @@ import { AdminActorTranslations } from "@/components/admin/admin-actor-translati
 
 // Admin only (the API checks the caller) — never indexed.
 export const metadata: Metadata = {
-  title: "Актьори · преводи",
+  title: "Преводи",
   robots: { index: false, follow: false },
 };
 

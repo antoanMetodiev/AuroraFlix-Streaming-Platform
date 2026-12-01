@@ -6,9 +6,16 @@ import { Loader } from "@/components/ui/loader";
 type Progress = { done: number; last24h: number; last7d: number };
 type LocaleStats = Progress & { locale: string; biographies: number; placesOfBirth: number };
 type CatalogStats = { actors: number; locales: LocaleStats[]; allNonBg: Progress; checked: string };
-type Response = { movies: CatalogStats | null; series: CatalogStats | null };
+type TitleLocale = { locale: string; titles: number; descriptions: number; posters: number; logos: number; trailers: number; last24h: number; last7d: number };
+type EpisodeLocale = { locale: string; titles: number; descriptions: number; last24h: number; last7d: number };
+type TitleStats = { titles: number; locales: TitleLocale[]; episodes?: { episodes: number; locales: EpisodeLocale[] }; bgAudio?: number; checked: string };
+type Response = {
+  movies: CatalogStats | null;
+  series: CatalogStats | null;
+  titles?: { movies: TitleStats | null; series: TitleStats | null };
+};
 
-const LOCALE_NAME: Record<string, string> = { el: "Гръцки", es: "Испански" };
+const LOCALE_NAME: Record<string, string> = { bg: "Български", el: "Гръцки", es: "Испански" };
 // Bulgarian isn't tracked here — only the other languages.
 const SHOWN_LOCALES = ["el", "es"];
 
@@ -54,8 +61,8 @@ export function AdminActorTranslations() {
       </p>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Актьори · преводи</h1>
-          <p className="mt-1 text-sm text-foreground/55">Преведени на всички езици без български (гръцки + испански).</p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Преводи</h1>
+          <p className="mt-1 text-sm text-foreground/55">Актьори, заглавия, епизоди и БГ аудио — какво е готово и колко ново е добавено.</p>
         </div>
         {state.status === "ok" && (
           <button
@@ -74,13 +81,32 @@ export function AdminActorTranslations() {
       {state.status === "error" && <p className="px-4 py-24 text-center text-foreground/55">Услугите не отговориха (може би се събуждат). Опитай пак след малко.</p>}
       {state.status === "ok" && (
         <>
+          <SectionHeading title="Актьори" note="Преведени на всички езици без български (гръцки + испански)." />
           <Totals data={state.data} />
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <Catalog title="Филми" stats={state.data.movies} />
             <Catalog title="Сериали" stats={state.data.series} />
           </div>
+
+          <SectionHeading title="Заглавия" note="Преведено заглавие, описание и локализирани постер, лого и трейлър — по език." />
+          <div className="mt-4 grid gap-6 lg:grid-cols-2">
+            <TitlesCard title="Филми" stats={state.data.titles?.movies ?? null} />
+            <TitlesCard title="Сериали" stats={state.data.titles?.series ?? null} />
+          </div>
+
+          <div className="mt-10 grid gap-6 lg:grid-cols-[2fr_1fr]">
+            <div>
+              <SectionHeading title="Епизоди" note="Преведени имена и описания на епизодите на сериалите." flush />
+              <EpisodesCard stats={state.data.titles?.series ?? null} />
+            </div>
+            <div>
+              <SectionHeading title="БГ аудио" note="Филми с български дублаж (филтърът „БГ аудио“)." flush />
+              <BgAudioCard stats={state.data.titles?.movies ?? null} />
+            </div>
+          </div>
+
           <p className="mt-6 text-xs text-foreground/40">
-            „Нови“ = записани през последните 24 часа / 7 дни. Един актьор може да е и във филмите, и в сериалите — тогава се брои и в двата каталога.
+            „Нови“ = записани през последните 24 часа / 7 дни (и редове, обновени наново). Един актьор може да е и във филмите, и в сериалите — тогава се брои и в двата каталога. БГ аудио няма дата, затова е само общ брой.
           </p>
         </>
       )}
@@ -169,5 +195,121 @@ function Catalog({ title, stats }: { title: string; stats: CatalogStats | null }
         </table>
       </div>
     </section>
+  );
+}
+
+function SectionHeading({ title, note, flush }: { title: string; note: string; flush?: boolean }) {
+  return (
+    <div className={flush ? "" : "mt-10"}>
+      <h2 className="font-display text-xl font-semibold text-foreground sm:text-2xl">{title}</h2>
+      <p className="mt-0.5 text-sm text-foreground/55">{note}</p>
+    </div>
+  );
+}
+
+function Unavailable({ title }: { title?: string }) {
+  return (
+    <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      {title && <h3 className="text-lg font-semibold text-foreground">{title}</h3>}
+      <p className={`${title ? "mt-2 " : ""}text-sm text-foreground/55`}>Услугата не отговори.</p>
+    </section>
+  );
+}
+
+function TitlesCard({ title, stats }: { title: string; stats: TitleStats | null }) {
+  if (!stats) return <Unavailable title={title} />;
+  const bg = stats.locales.find((l) => l.locale === "bg");
+  return (
+    <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+        <p className="text-sm text-foreground/55 tabular-nums">{number(stats.titles)} в каталога</p>
+      </div>
+      {bg && (
+        <>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-violet-400" style={{ width: `${Math.min(100, stats.titles > 0 ? (bg.titles / stats.titles) * 100 : 0)}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-foreground/70 tabular-nums">
+            БГ заглавие: <span className="font-semibold text-foreground">{number(bg.titles)}</span> · {percent(bg.titles, stats.titles)}
+          </p>
+        </>
+      )}
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full text-sm tabular-nums">
+          <thead>
+            <tr className="text-left text-xs text-foreground/45 uppercase">
+              <th className="py-2 pr-3 font-medium">Език</th>
+              <th className="py-2 pr-3 text-right font-medium">Заглавия</th>
+              <th className="py-2 pr-3 text-right font-medium">Описания</th>
+              <th className="py-2 pr-3 text-right font-medium">Постери</th>
+              <th className="py-2 pr-3 text-right font-medium">Лога</th>
+              <th className="py-2 pr-3 text-right font-medium">Трейлъри</th>
+              <th className="py-2 text-right font-medium">24 ч / 7 д</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stats.locales.map((l) => (
+              <tr key={l.locale} className="border-t border-white/5 text-foreground/80">
+                <td className="py-2 pr-3">{LOCALE_NAME[l.locale] ?? l.locale}</td>
+                <td className="py-2 pr-3 text-right">{number(l.titles)}</td>
+                <td className="py-2 pr-3 text-right">{number(l.descriptions)}</td>
+                <td className="py-2 pr-3 text-right">{number(l.posters)}</td>
+                <td className="py-2 pr-3 text-right">{number(l.logos)}</td>
+                <td className="py-2 pr-3 text-right">{number(l.trailers)}</td>
+                <td className="py-2 text-right text-emerald-300/90">
+                  +{number(l.last24h)} / +{number(l.last7d)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function EpisodesCard({ stats }: { stats: TitleStats | null }) {
+  const episodes = stats?.episodes;
+  if (!episodes) return <Unavailable />;
+  return (
+    <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <p className="text-sm text-foreground/55 tabular-nums">{number(episodes.episodes)} епизода в каталога</p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-sm tabular-nums">
+          <thead>
+            <tr className="text-left text-xs text-foreground/45 uppercase">
+              <th className="py-2 pr-3 font-medium">Език</th>
+              <th className="py-2 pr-3 text-right font-medium">Имена</th>
+              <th className="py-2 pr-3 text-right font-medium">Описания</th>
+              <th className="py-2 pr-3 text-right font-medium">Дял</th>
+              <th className="py-2 text-right font-medium">24 ч / 7 д</th>
+            </tr>
+          </thead>
+          <tbody>
+            {episodes.locales.map((l) => (
+              <tr key={l.locale} className="border-t border-white/5 text-foreground/80">
+                <td className="py-2 pr-3">{LOCALE_NAME[l.locale] ?? l.locale}</td>
+                <td className="py-2 pr-3 text-right">{number(l.titles)}</td>
+                <td className="py-2 pr-3 text-right">{number(l.descriptions)}</td>
+                <td className="py-2 pr-3 text-right">{percent(l.titles, episodes.episodes)}</td>
+                <td className="py-2 text-right text-emerald-300/90">
+                  +{number(l.last24h)} / +{number(l.last7d)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function BgAudioCard({ stats }: { stats: TitleStats | null }) {
+  if (!stats || stats.bgAudio === undefined) return <Unavailable />;
+  return (
+    <div className="mt-4">
+      <Tile label="Филми с БГ аудио" value={number(stats.bgAudio)} hint={`${percent(stats.bgAudio, stats.titles)} от ${number(stats.titles)}`} accent />
+    </div>
   );
 }
