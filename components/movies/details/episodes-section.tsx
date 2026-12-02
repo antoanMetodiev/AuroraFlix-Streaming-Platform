@@ -85,7 +85,8 @@ export function EpisodesSection({
 
   return (
     <section className="mx-auto my-16 max-w-[90rem] px-4 sm:my-24 sm:px-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4 sm:mb-5">
+      {/* The season picker right after the title — at the far right it sat under the floating buttons. */}
+      <div className="mb-4 flex flex-wrap items-center gap-4 sm:mb-5 sm:gap-6">
         <SectionHeading className="mb-0">{t("sections.episodes")}</SectionHeading>
 
         {seasons.length > 1 && (
