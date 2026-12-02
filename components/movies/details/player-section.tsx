@@ -8,6 +8,7 @@ import { FadeInImage } from "@/components/ui/fade-in-image";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 import { AdblockPrompt } from "@/components/movies/details/adblock-prompt";
+import { AdminBgAudioNote } from "@/components/movies/details/admin-bg-audio-note";
 import { AdminSubtitleNote } from "@/components/movies/details/admin-subtitle-note";
 import { SubtitleRequest } from "@/components/movies/details/subtitle-request";
 import { SubtitleOverlay } from "@/components/movies/details/subtitle-overlay";
@@ -1303,14 +1304,22 @@ export const PlayerSection = forwardRef<
          * <ModernSelect> and stayed stuck on player 1 even when it didn't
          * work for them. With three options there's room to show them all.
          */}
-        {/* Admin only: where this movie's / episode's subtitle came from. */}
+        {/* Admin only: where this movie's / episode's subtitle and Bulgarian audio come from. */}
         {vidsrcRef && (
-          <AdminSubtitleNote
-            kind={vidsrcRef.kind}
-            tmdbId={vidsrcRef.tmdbId}
-            season={vidsrcRef.kind === "tv" ? vidsrcRef.season : undefined}
-            episode={vidsrcRef.kind === "tv" ? vidsrcRef.episode : undefined}
-          />
+          <>
+            <AdminSubtitleNote
+              kind={vidsrcRef.kind}
+              tmdbId={vidsrcRef.tmdbId}
+              season={vidsrcRef.kind === "tv" ? vidsrcRef.season : undefined}
+              episode={vidsrcRef.kind === "tv" ? vidsrcRef.episode : undefined}
+            />
+            <AdminBgAudioNote
+              kind={vidsrcRef.kind}
+              tmdbId={vidsrcRef.tmdbId}
+              season={vidsrcRef.kind === "tv" ? vidsrcRef.season : undefined}
+              episode={vidsrcRef.kind === "tv" ? vidsrcRef.episode : undefined}
+            />
+          </>
         )}
 
         {/* No Bulgarian subtitle of ours for this movie / episode: let viewers ask for one. */}

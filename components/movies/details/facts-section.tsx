@@ -3,6 +3,7 @@ import { FaFacebook, FaImdb, FaInstagram, FaTiktok, FaXTwitter, FaYoutube } from
 import { SectionHeading } from "@/components/movies/details/section-heading";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { getRecordFacts } from "@/lib/api";
+import { TOP_NETWORKS } from "@/lib/networks";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { translate } from "@/lib/i18n/translate";
 import { tmdbImage } from "@/lib/tmdb";
@@ -75,8 +76,12 @@ export async function FactsSection({ type, tmdbId }: { type: "movie" | "series";
     facts.originalLanguage ? { Icon: Languages, label: t("facts.originalLanguage"), value: languageName(facts.originalLanguage, locale) } : null,
     facts.budget ? { Icon: Wallet, label: t("facts.budget"), value: usd.format(facts.budget) } : null,
     facts.revenue ? { Icon: TrendingUp, label: t("facts.revenue"), value: usd.format(facts.revenue) } : null,
-    facts.networks?.length ? { Icon: Tv, label: t("facts.networks"), value: facts.networks.join(", ") } : null,
-  ].filter((tile): tile is { Icon: LucideIcon; label: string; value: string } => tile !== null);
+    // Only the main (first) network — an anime can list 30 local stations.
+    // The ten from the /series filter show their logo in place of the icon.
+    facts.networks?.length
+      ? { Icon: Tv, label: t("facts.networks"), value: facts.networks[0], logo: TOP_NETWORKS.find((n) => n.name === facts.networks?.[0])?.logo as string | undefined }
+      : null,
+  ].filter((tile): tile is { Icon: LucideIcon; label: string; value: string; logo?: string } => tile !== null);
   // At most three people — any more and the card gets crowded.
   const crew = (facts.crew ?? []).slice(0, MAX_CREW);
   const pages = officialPages(facts, locale);
@@ -121,15 +126,22 @@ export async function FactsSection({ type, tmdbId }: { type: "movie" | "series";
               crew.length > 0 && tiles.length > 2 ? "content-start" : ""
             }`}
           >
-            {tiles.map(({ Icon, label, value }) => (
+            {tiles.map(({ Icon, label, value, logo }) => (
               <div
                 key={label}
                 className="group relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-5 transition-colors duration-300 hover:border-white/20 hover:bg-white/[0.07]"
               >
                 <Icon aria-hidden className="pointer-events-none absolute -right-4 -bottom-4 h-24 w-24 text-white/[0.05] transition-transform duration-500 group-hover:scale-110" />
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-neutral-900 shadow-[0_6px_20px_-6px_rgba(255,255,255,0.5)]">
-                  <Icon size={18} />
-                </span>
+                {logo ? (
+                  <span className="flex h-10 max-w-full items-center rounded-2xl bg-white px-3 shadow-[0_6px_20px_-6px_rgba(255,255,255,0.5)]">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a small TMDB logo, same as the /series network filter */}
+                    <img src={tmdbImage(logo, "w300") ?? ""} alt={value} className="h-6 w-auto max-w-[7.5rem] object-contain" loading="lazy" />
+                  </span>
+                ) : (
+                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-neutral-900 shadow-[0_6px_20px_-6px_rgba(255,255,255,0.5)]">
+                    <Icon size={18} />
+                  </span>
+                )}
                 <p className="mt-4 text-[0.6875rem] font-bold tracking-[0.18em] text-foreground/45 uppercase">{label}</p>
                 <p className="mt-1 text-lg leading-snug font-bold break-words text-foreground sm:text-xl">{value}</p>
               </div>
