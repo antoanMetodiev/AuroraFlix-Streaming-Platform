@@ -711,12 +711,16 @@ export const PlayerSection = forwardRef<
    * The movie's Bulgarian-dub embed (VidHide), when ZenoPlay has one —
    * checked in the background like our subtitles (see the effect further
    * down). With it, BG_AUDIO_PLAYER leads the list and is selected unless the
-   * viewer already started or picked another one.
+   * viewer already started or picked another one. For a series episode,
+   * /api/series-bg-audio answers in the same shape with only the second
+   * player (zamunda.do.am's videa.hu embed), per episode.
    */
   const bgAudioCheckUrl =
     vidsrcRef?.kind === "movie"
       ? `/api/bg-audio-source/${encodeURIComponent(vidsrcRef.tmdbId)}`
-      : null;
+      : vidsrcRef?.kind === "tv"
+        ? `/api/series-bg-audio/${encodeURIComponent(vidsrcRef.tmdbId)}/${vidsrcRef.season}/${vidsrcRef.episode}`
+        : null;
   const [bgAudio, setBgAudio] = useState<{
     url: string;
     /** ZenoPlay's VidHide — "" when only filmi2k has the movie. */
@@ -1043,7 +1047,13 @@ export const PlayerSection = forwardRef<
       .then((data: { embedUrl?: string; filmi2kEmbedUrl?: string } | null) => {
         const embedUrl = data?.embedUrl ?? "";
         const filmi2kEmbedUrl = data?.filmi2kEmbedUrl ?? "";
-        if (cancelled || (!embedUrl && !filmi2kEmbedUrl)) return;
+        if (cancelled) return;
+        if (!embedUrl && !filmi2kEmbedUrl) {
+          // A series' next episode without a dub, while the dubbed player of
+          // the previous one was selected: back to the first regular player.
+          if (BG_AUDIO_PLAYERS.has(activePlayerRef.current)) setActivePlayer(1);
+          return;
+        }
         // Warm the connection now, so Play doesn't wait for DNS + TLS.
         preconnect(new URL(embedUrl || filmi2kEmbedUrl).origin);
         setBgAudio({ url, embedUrl, filmi2kEmbedUrl });

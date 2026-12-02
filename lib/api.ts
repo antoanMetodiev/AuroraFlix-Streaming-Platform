@@ -161,7 +161,7 @@ export type DiscoverFilters = {
   /** Series only: exact TMDB network name (the movies service ignores it). */
   network?: string;
   sort?: SortOption;
-  /** Only titles with a Bulgarian dub (movies; the series service ignores it). */
+  /** Only titles with a Bulgarian dub (series: at least one dubbed episode). */
   bgAudio?: boolean;
 };
 
@@ -212,7 +212,7 @@ export async function getMoviesDiscoverCount(filters: DiscoverFilters): Promise<
 }
 
 export async function getSeriesDiscoverCount(filters: DiscoverFilters): Promise<number> {
-  return getCount("/discover-series-count", { genre: filters.genre, year: filters.year, actorName: filters.actor, network: filters.network }, LISTING_CACHE_TTL_S);
+  return getCount("/discover-series-count", { genre: filters.genre, year: filters.year, actorName: filters.actor, network: filters.network, audio: filters.bgAudio ? "bg" : undefined }, LISTING_CACHE_TTL_S);
 }
 
 export async function searchMovies(title: string): Promise<Movie[]> {

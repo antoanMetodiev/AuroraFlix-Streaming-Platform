@@ -211,8 +211,8 @@ export function DiscoverFilters({
         className="w-full lg:w-auto"
       />
 
-      {/* Only movies carry the flag so far (ZenoPlay's БГ Аудио category). */}
-      {type === "movies" && (
+      {/* Movies and series both carry the flag (series: zamunda.do.am's episodes). */}
+      {(type === "movies" || type === "series") && (
         <button
           type="button"
           onClick={() => navigate({ bgAudio: !bgAudio })}
