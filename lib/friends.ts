@@ -1,3 +1,5 @@
+import { track } from "@/lib/analytics";
+
 export type FriendRelationship = "NONE" | "PENDING_SENT" | "PENDING_RECEIVED" | "FRIENDS";
 
 export type Friend = {
@@ -72,6 +74,7 @@ export async function sendFriendRequest(addresseeId: string): Promise<SendReques
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ addresseeId }),
   });
+  track("friend_request_sent", { ok: response.ok });
   if (!response.ok) return "FAILED";
 
   // Treat an unreadable/unexpected body as a plain pending send rather than a

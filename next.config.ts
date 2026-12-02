@@ -35,6 +35,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // PostHog posts to /ingest/e/, /ingest/flags/ … with the slash; the default
+  // 308 to the slash-less URL would cost every event a round trip.
+  // Pages keep their canonical (slash-less) URL in <link rel="canonical">.
+  skipTrailingSlashRedirect: true,
   // A short address to type with a TV remote (into the Downloader app) for
   // the 32-bit APK Android TVs need.
   async redirects() {

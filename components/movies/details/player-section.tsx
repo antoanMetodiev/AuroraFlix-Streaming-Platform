@@ -13,6 +13,7 @@ import { AdminSubtitleNote } from "@/components/movies/details/admin-subtitle-no
 import { SubtitleRequest } from "@/components/movies/details/subtitle-request";
 import { SubtitleOverlay } from "@/components/movies/details/subtitle-overlay";
 import { useWatchingPresence } from "@/lib/use-watching-presence";
+import { track } from "@/lib/analytics";
 import { useEstimatedProgressRecorder, useWatchProgressRecorder } from "@/lib/use-watch-progress-recorder";
 import { clearProgress, formatPlaybackTime, getResumeSeconds, useWatchProgressReady } from "@/lib/watch-progress";
 import { embedmasterSeekCommand, isEmbedmasterReady } from "@/lib/player-telemetry";
@@ -812,6 +813,47 @@ export const PlayerSection = forwardRef<
     progressMeta
   );
 
+  // Product analytics (lib/analytics.ts): which player people start, and how
+  // long it stays open with the tab visible — the embeds don't tell us the
+  // real playback position, so the 10 / 30 / 60 minute marks are time on the
+  // player, not time watched.
+  const watchKey = vidsrcRef
+    ? vidsrcRef.kind === "movie"
+      ? `movie:${vidsrcRef.tmdbId}`
+      : `tv:${vidsrcRef.tmdbId}:${vidsrcRef.season}:${vidsrcRef.episode}`
+    : null;
+  useEffect(() => {
+    if (!hasStarted || !vidsrcRef) return;
+    const properties = {
+      kind: vidsrcRef.kind,
+      tmdb_id: vidsrcRef.tmdbId,
+      season: vidsrcRef.kind === "tv" ? vidsrcRef.season : undefined,
+      episode: vidsrcRef.kind === "tv" ? vidsrcRef.episode : undefined,
+      title,
+      player: activePlayer,
+      bg_audio: BG_AUDIO_PLAYERS.has(activePlayer),
+      resumed: Boolean(resumeSeconds),
+    };
+    track("play_started", properties);
+    let visibleMs = 0;
+    let last = Date.now();
+    const sent = new Set<number>();
+    const timer = setInterval(() => {
+      const now = Date.now();
+      if (document.visibilityState === "visible") visibleMs += now - last;
+      last = now;
+      for (const minutes of [10, 30, 60]) {
+        if (visibleMs >= minutes * 60_000 && !sent.has(minutes)) {
+          sent.add(minutes);
+          track(`watched_${minutes}_min`, properties);
+        }
+      }
+    }, 15_000);
+    return () => clearInterval(timer);
+    // One "play" per title/episode and player — not per re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasStarted, watchKey, activePlayer]);
+
   // EmbedMaster takes no start position in its URL, only a seek once it has loaded.
   useEffect(() => {
     if (!hasStarted || activePlayer !== 5 || !resumeSeconds) return;
@@ -1224,6 +1266,7 @@ export const PlayerSection = forwardRef<
       clearTimeout(timer);
       timer = setTimeout(() => {
         setAutoSwitchedFrom(4);
+        track("player_auto_switched", { from: 4, to: VIDLINK_FALLBACK_PLAYER, reason: "vidlink_no_start" });
         setActivePlayer(VIDLINK_FALLBACK_PLAYER);
       }, VIDLINK_START_TIMEOUT_MS);
     }
@@ -1391,6 +1434,9 @@ export const PlayerSection = forwardRef<
                     title={hasBgSubtitles ? t("player.bgSubtitles") : undefined}
                     onClick={() => {
                       userChangedPlayerRef.current = true;
+                      if (provider !== activePlayer) {
+                        track("player_switched", { from: activePlayer, to: provider, playing: hasStarted, bg_audio: BG_AUDIO_PLAYERS.has(provider) });
+                      }
                       setAutoSwitchedFrom(null);
                       setActivePlayer(provider);
                     }}

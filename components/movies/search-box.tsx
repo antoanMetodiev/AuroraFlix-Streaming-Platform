@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/loader";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import type { Movie } from "@/types/movie";
 import type { Series } from "@/types/series";
+import { track } from "@/lib/analytics";
 
 type Suggestion = (Movie | Series) & { title: string; posterImgURL?: string | null; releaseDate?: string | null };
 
@@ -50,6 +51,7 @@ export function SearchBox({ type, onNavigate }: { type: "movie" | "series"; onNa
 
   const goToDetails = (item: Suggestion) => {
     setIsOpen(false);
+    track("search_suggestion_clicked", { type, query: value.trim(), tmdb_id: (item as Series).tmdbId ?? (item as Movie).tmdbId });
     const href = type === "series" ? `/series/${(item as Series).tmdbId}` : `/movies/${getMovieSlug(item as Movie)}`;
     startNavigation(() => router.push(href));
     onNavigate?.();
@@ -59,6 +61,7 @@ export function SearchBox({ type, onNavigate }: { type: "movie" | "series"; onNa
     event.preventDefault();
     const title = value.trim();
     if (!title) return;
+    track("search_submitted", { type, query: title });
     setIsOpen(false);
     startNavigation(() => router.push(`/${type === "movie" ? "movies" : "series"}/search/${encodeURIComponent(title)}`));
     onNavigate?.();

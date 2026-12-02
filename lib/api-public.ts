@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import type { Movie } from "@/types/movie";
 import type { Series } from "@/types/series";
 import type { Actor, ActorLatestWork } from "@/types/actor";
@@ -106,6 +107,7 @@ async function requestRecord(path: string, recordName: string): Promise<boolean>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ recordName }),
   });
+  track("title_requested", { path, ok: response.ok });
   return response.ok;
 }
 

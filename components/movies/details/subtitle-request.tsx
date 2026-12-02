@@ -7,6 +7,7 @@ import { Captions, Check, Clock, Info } from "lucide-react";
 import { Spinner } from "@/components/ui/loader";
 import { useAuth } from "@/lib/auth";
 import { useTranslation } from "@/lib/i18n/locale-context";
+import { track } from "@/lib/analytics";
 
 type Status = "searching" | "queued" | "done" | "none" | "limited" | "error";
 
@@ -87,6 +88,7 @@ export function SubtitleRequest({
       const data = (await response.json().catch(() => null)) as { status?: Status } | null;
       const next: Status = response.status === 429 ? "limited" : data?.status ?? "error";
       setState({ key, status: response.ok || response.status === 429 ? next : "error" });
+      track("subtitles_requested", { status: next });
       if (next === "done") onReady();
     } catch {
       setState({ key, status: "error" });

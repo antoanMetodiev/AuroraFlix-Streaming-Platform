@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { initAnalytics } from "@/lib/analytics";
 import { SENTRY_DATA_COLLECTION, SENTRY_DSN, SENTRY_ENVIRONMENT, SENTRY_IGNORE_ERRORS, SENTRY_TUNNEL } from "@/lib/sentry-config";
 
 /**
@@ -46,5 +47,8 @@ if (SENTRY_DSN) {
     else setTimeout(loadReplay, 5_000);
   }
 }
+
+// Product analytics (PostHog) — loads itself once the page is idle.
+initAnalytics();
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

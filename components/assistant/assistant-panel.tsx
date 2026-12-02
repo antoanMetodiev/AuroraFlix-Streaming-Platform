@@ -8,6 +8,7 @@ import { useTranslation } from "@/lib/i18n/locale-context";
 import { tmdbImage } from "@/lib/tmdb";
 import type { ResolvedCard } from "@/lib/assistant-tools";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
+import { track } from "@/lib/analytics";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -143,6 +144,8 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
     setMessages(nextMessages);
     setInput("");
     setIsLoading(true);
+    // What people ask the AI assistant — the best hint at what they look for and don't find.
+    track("assistant_message_sent", { message: trimmed.slice(0, 200), length: trimmed.length });
 
     try {
       const response = await fetch("/api/assistant", {

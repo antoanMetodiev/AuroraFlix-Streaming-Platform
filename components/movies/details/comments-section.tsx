@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/loader";
 import { formatDateTime } from "@/lib/dates";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import type { Comment, CommentReactions } from "@/types/comment";
+import { track } from "@/lib/analytics";
 
 const PAGE_SIZE = 10;
 
@@ -153,6 +154,7 @@ export function CommentsSection({ recordId, type }: { recordId: string; type: "m
         body: JSON.stringify({ type, recordId, commentText }),
       });
       if (!response.ok) throw new Error("failed");
+      track("comment_posted", { type, record_id: recordId, length: commentText.length });
 
       setDraft("");
       // Freshest copy from the server rather than guessing our own shape —

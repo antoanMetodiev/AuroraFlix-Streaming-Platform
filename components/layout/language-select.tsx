@@ -5,6 +5,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import type { Locale } from "@/lib/i18n/dictionary";
 import { LOCALES } from "@/lib/i18n/locales";
+import { track } from "@/lib/analytics";
 
 /** Each language's own name for itself — what a speaker looks for in a list. */
 const NATIVE_NAMES: Record<Locale, string> = {
@@ -76,6 +77,7 @@ export function LanguageSelect({ className = "" }: { className?: string }) {
               aria-selected={isActive}
               lang={option}
               onClick={() => {
+                if (option !== locale) track("language_changed", { from: locale, to: option });
                 setLocale(option);
                 setIsOpen(false);
               }}

@@ -18,6 +18,7 @@ import { ALL_GENRES } from "@/lib/genres";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import type { SortOption } from "@/lib/api";
 import type { Actor } from "@/types/actor";
+import { track } from "@/lib/analytics";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: CURRENT_YEAR - 1950 + 1 }, (_, i) => String(CURRENT_YEAR - i));
@@ -156,6 +157,7 @@ export function DiscoverFilters({
     // БГ аудио has its own page (/movies/bg-audio) — the other filters ride along.
     const path = merged.bgAudio ? `/${type}/bg-audio` : `/${type}`;
     const query = params.toString();
+    track("filters_applied", { type, genre: merged.genre, year: merged.year, actor: merged.actor, sort: merged.sort, network: merged.network, bg_audio: Boolean(merged.bgAudio) });
     router.push(query ? `${path}?${query}` : path);
   };
 
