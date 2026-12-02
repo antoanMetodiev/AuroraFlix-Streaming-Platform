@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   images: {
@@ -41,4 +42,17 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry: uploads the source maps (so stack traces show our real code, not
+// minified chunks) when SENTRY_AUTH_TOKEN is set in the build — Workers
+// Builds → Settings → Build variables. Without it the build just skips the
+// upload. The maps are deleted after upload, so they are never served.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG ?? "auroraflix",
+  project: process.env.SENTRY_PROJECT ?? "auroraflix-web",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  widenClientFileUpload: true,
+  sourcemaps: { deleteSourcemapsAfterUpload: true },
+  webpack: { treeshake: { removeDebugLogging: true } },
+});

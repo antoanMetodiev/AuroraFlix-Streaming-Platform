@@ -1,5 +1,6 @@
 "use client"; // Error boundaries must be Client Components
 
+import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 import { StatusPage } from "@/components/layout/status-page";
 
@@ -17,6 +18,7 @@ import { StatusPage } from "@/components/layout/status-page";
 export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (

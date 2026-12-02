@@ -2,6 +2,7 @@
 // test commit
 
 import Link from "next/link";
+import * as Sentry from "@sentry/nextjs";
 import { useEffect, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n/dictionary";
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/locale-cookie";
@@ -41,6 +42,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
 
   useEffect(() => {
     console.error(error);
+    Sentry.captureException(error);
   }, [error]);
 
   const t = (key: keyof (typeof COPY)["en"]) => COPY[locale][key];
