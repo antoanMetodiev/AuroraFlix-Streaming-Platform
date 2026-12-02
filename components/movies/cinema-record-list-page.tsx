@@ -45,7 +45,7 @@ export function CinemaRecordListPage({
   /** Series only: one of the top networks (?network=Netflix). */
   network?: string;
   sort?: SortOption;
-  /** Movies only: just the ones with a Bulgarian dub (?audio=bg). */
+  /** Just the ones with a Bulgarian dub — the /movies/bg-audio, /series/bg-audio pages. */
   bgAudio?: boolean;
   searchTitle?: string;
   page: number;
@@ -138,7 +138,9 @@ async function CinemaRecordResults({
 
   const basePath = searchTitle
     ? `/${type === "movie" ? "movies" : "series"}/search/${encodeURIComponent(searchTitle)}`
-    : `/${type === "movie" ? "movies" : "series"}`;
+    : bgAudio
+      ? `/${type === "movie" ? "movies" : "series"}/bg-audio`
+      : `/${type === "movie" ? "movies" : "series"}`;
 
   const filterQuery = new URLSearchParams();
   if (!searchTitle) {
@@ -147,7 +149,6 @@ async function CinemaRecordResults({
     if (actor) filterQuery.set("actor", actor);
     if (network) filterQuery.set("network", network);
     if (sort && sort !== "newest") filterQuery.set("sort", sort);
-    if (bgAudio) filterQuery.set("audio", "bg");
   }
 
   return (
@@ -157,7 +158,7 @@ async function CinemaRecordResults({
           the fallback while results stream in or when nothing matches. */}
       <BlurredPageBackdrop path={records.find((record) => record.posterImgURL)?.posterImgURL} />
 
-      <ListPageHeading type={type} genre={genre} searchTitle={searchTitle} />
+      <ListPageHeading type={type} genre={genre} searchTitle={searchTitle} bgAudio={bgAudio} />
 
       {/* A title search with no match orders it right away instead of a dead end. */}
       {searchTitle && records.length === 0 && page === 1 ? (

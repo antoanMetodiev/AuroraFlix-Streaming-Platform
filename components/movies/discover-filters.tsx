@@ -151,11 +151,12 @@ export function DiscoverFilters({
     if (merged.year) params.set("year", merged.year);
     if (merged.actor) params.set("actor", merged.actor);
     if (merged.sort && merged.sort !== "newest") params.set("sort", merged.sort);
-    if (merged.bgAudio) params.set("audio", "bg");
     if (merged.network) params.set("network", merged.network);
 
+    // БГ аудио has its own page (/movies/bg-audio) — the other filters ride along.
+    const path = merged.bgAudio ? `/${type}/bg-audio` : `/${type}`;
     const query = params.toString();
-    router.push(query ? `/${type}?${query}` : `/${type}`);
+    router.push(query ? `${path}?${query}` : path);
   };
 
   const activeCount = [genre, year, actor, sort && sort !== "newest" ? sort : undefined, bgAudio, network].filter(Boolean).length;

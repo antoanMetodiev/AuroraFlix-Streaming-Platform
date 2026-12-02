@@ -36,6 +36,10 @@ export const SITE_KEYWORDS = [
   "безплатни филми",
   "филми онлайн безплатно",
   "филми с бг субтитри",
+  "филми с бг аудио",
+  "бг аудио филми",
+  "филми с български дублаж",
+  "сериали с бг аудио",
   "филми с български субтитри",
   "бг субтитри",
   "нови филми",
@@ -56,6 +60,7 @@ export const SITE_KEYWORDS = [
   "onlain filmi",
   "gledai filmi",
   "filmi bg subs",
+  "filmi bg audio",
   "filmi s bg subtitri",
   "seriali online",
   "gledai seriali",
@@ -76,30 +81,36 @@ export function recordTitle(
   title: string,
   releaseDate: string | null | undefined,
   type: "movie" | "series",
-  originalTitle?: string | null
+  originalTitle?: string | null,
+  hasBgAudio = false
 ): string {
   const year = releaseYear(releaseDate);
   // A translated title also carries the original, so both searches match:
   // "Генезис (Inception, 2010)".
   const extras = [originalTitle && originalTitle !== title ? originalTitle : null, year].filter(Boolean).join(", ");
   const name = extras ? `${title} (${extras})` : title;
-  return type === "movie"
-    ? `${name} — гледай онлайн с БГ субтитри`
-    : `${name} — гледай сериала онлайн с БГ субтитри`;
+  // A dubbed title says so: people search "<title> бг аудио".
+  const language = hasBgAudio ? "с БГ аудио" : "с БГ субтитри";
+  return type === "movie" ? `${name} — гледай онлайн ${language}` : `${name} — гледай сериала онлайн ${language}`;
 }
 
 export function recordDescription(
   title: string,
   releaseDate: string | null | undefined,
   description: string | null | undefined,
-  type: "movie" | "series"
+  type: "movie" | "series",
+  hasBgAudio = false
 ): string {
   const year = releaseYear(releaseDate);
   const name = year ? `${title} (${year})` : title;
   const lead =
     type === "movie"
-      ? `Гледай ${name} онлайн с БГ субтитри безплатно в HD.`
-      : `Гледай сериала ${name} онлайн — всички сезони и епизоди с БГ субтитри безплатно.`;
+      ? hasBgAudio
+        ? `Гледай ${name} онлайн с БГ аудио (български дублаж) и БГ субтитри безплатно в HD.`
+        : `Гледай ${name} онлайн с БГ субтитри безплатно в HD.`
+      : hasBgAudio
+        ? `Гледай сериала ${name} онлайн с БГ аудио (български дублаж) и БГ субтитри безплатно.`
+        : `Гледай сериала ${name} онлайн — всички сезони и епизоди с БГ субтитри безплатно.`;
   const summary = description?.trim();
   if (!summary) return lead;
   const room = 300 - lead.length - 1;
@@ -121,23 +132,47 @@ export function genreList(genres?: string | null): string[] | undefined {
  * generateMetadata for a catalog listing (/movies, /series and their genre
  * pages). Pages 2+ keep their own canonical; any other filter (year, actor,
  * sort, ?genre=) is just a re-slice of the same catalog, so those stay
- * crawlable for their links but out of the index.
+ * crawlable for their links but out of the index. `bgAudio` is the
+ * "Филми с БГ аудио" / "Сериали с БГ аудио" landing page (/movies/bg-audio,
+ * /series/bg-audio) — /movies?audio=bg points its canonical there.
  */
 export function listingMetadata({
   type,
   genre,
   page,
   filtered,
+  bgAudio = false,
 }: {
   type: "movie" | "series";
   genre?: string;
   page?: string;
   filtered: boolean;
+  bgAudio?: boolean;
 }): Metadata {
   const pageNumber = Number(page) > 1 ? Number(page) : 1;
-  const basePath = genre
-    ? `/${type === "movie" ? "movies" : "series"}/genres/${encodeURIComponent(genre)}`
-    : `/${type === "movie" ? "movies" : "series"}`;
+  const segment = type === "movie" ? "movies" : "series";
+  if (bgAudio) {
+    // A genre on top of it is a re-slice like the other filters.
+    const path = `/${segment}/bg-audio`;
+    const canonical = pageNumber > 1 ? `${path}?page=${pageNumber}` : path;
+    const pageSuffix = pageNumber > 1 ? ` — страница ${pageNumber}` : "";
+    const title =
+      type === "movie"
+        ? `Филми с БГ аудио — гледай онлайн филми с български дублаж${pageSuffix}`
+        : `Сериали с БГ аудио — гледай онлайн сериали с български дублаж${pageSuffix}`;
+    const description =
+      type === "movie"
+        ? `Филми с БГ аудио онлайн безплатно — анимации, семейни, екшън и хитове с български дублаж в HD, всеки ден нови, на ${SITE_NAME}.`
+        : `Сериали с БГ аудио онлайн безплатно — епизоди с български дублаж, сезон по сезон, на ${SITE_NAME}.`;
+    return {
+      title,
+      description,
+      alternates: { canonical },
+      robots: filtered || genre ? { index: false, follow: true } : undefined,
+      openGraph: { locale: "bg_BG", url: canonical, title, description },
+    };
+  }
+  const basePath = genre ? `/${segment}/genres/${encodeURIComponent(genre)}` : `/${segment}`;
   const canonical = pageNumber > 1 ? `${basePath}?page=${pageNumber}` : basePath;
 
   const heading = genre
@@ -180,6 +215,7 @@ type SeoRecord = {
   trailerURL?: string | null;
   castList?: { nameInRealLife?: string | null }[];
   allEpisodes?: { season?: string | null }[];
+  hasBgAudio?: boolean;
 };
 
 /** generateMetadata for a movie / series details page; `path` is its URL path. */
@@ -193,8 +229,8 @@ export function shareImageUrl(type: "movie" | "series", id: string) {
 }
 
 export function recordMetadata(record: SeoRecord, type: "movie" | "series", path: string, id: string): Metadata {
-  const title = recordTitle(record.title, record.releaseDate, type, record.originalTitle);
-  const description = recordDescription(record.title, record.releaseDate, record.description, type);
+  const title = recordTitle(record.title, record.releaseDate, type, record.originalTitle, record.hasBgAudio === true);
+  const description = recordDescription(record.title, record.releaseDate, record.description, type, record.hasBgAudio === true);
   const image = { url: shareImageUrl(type, id), width: 1200, height: 630, alt: title, type: "image/jpeg" };
 
   return {

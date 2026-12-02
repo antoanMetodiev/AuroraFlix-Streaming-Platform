@@ -9,7 +9,7 @@ export async function generateMetadata({
   searchParams: Promise<{ genre?: string; year?: string; actor?: string; sort?: string; audio?: string; page?: string }>;
 }): Promise<Metadata> {
   const { genre, year, actor, sort, audio, page } = await searchParams;
-  return listingMetadata({ type: "movie", page, filtered: Boolean(genre || year || actor || sort || audio) });
+  return listingMetadata({ type: "movie", page, bgAudio: audio === "bg", genre, filtered: Boolean(year || actor || sort || (genre && audio !== "bg")) });
 }
 
 export default async function MoviesPage({

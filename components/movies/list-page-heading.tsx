@@ -7,10 +7,12 @@ export function ListPageHeading({
   type,
   genre,
   searchTitle,
+  bgAudio,
 }: {
   type: "movie" | "series";
   genre?: string;
   searchTitle?: string;
+  bgAudio?: boolean;
 }) {
   const { t, locale, genre: genreName } = useTranslation();
 
@@ -19,6 +21,10 @@ export function ListPageHeading({
   // lib/seo.ts) — "Онлайн филми", "Екшън филми" — rather than a bare label.
   const heading = searchTitle
     ? `${t("common.results")} "${searchTitle}"`
+    : bgAudio && !genre
+      ? locale === "bg"
+        ? `${type === "movie" ? "Филми" : "Сериали"} с БГ аудио`
+        : `${typeLabel} with Bulgarian audio`
     : locale === "bg"
       ? genre
         ? genreHeading(genre, type)
