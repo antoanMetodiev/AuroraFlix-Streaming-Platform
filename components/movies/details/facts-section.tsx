@@ -132,18 +132,20 @@ export async function FactsSection({ type, tmdbId }: { type: "movie" | "series";
                 className="group relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-5 transition-colors duration-300 hover:border-white/20 hover:bg-white/[0.07]"
               >
                 <Icon aria-hidden className="pointer-events-none absolute -right-4 -bottom-4 h-24 w-24 text-white/[0.05] transition-transform duration-500 group-hover:scale-110" />
-                {logo ? (
-                  <span className="flex h-10 max-w-full items-center rounded-2xl bg-white px-3 shadow-[0_6px_20px_-6px_rgba(255,255,255,0.5)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- a small TMDB logo, same as the /series network filter */}
-                    <img src={tmdbImage(logo, "w300") ?? ""} alt={value} className="h-6 w-auto max-w-[7.5rem] object-contain" loading="lazy" />
-                  </span>
-                ) : (
-                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-neutral-900 shadow-[0_6px_20px_-6px_rgba(255,255,255,0.5)]">
-                    <Icon size={18} />
-                  </span>
-                )}
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-neutral-900 shadow-[0_6px_20px_-6px_rgba(255,255,255,0.5)]">
+                  <Icon size={18} />
+                </span>
                 <p className="mt-4 text-[0.6875rem] font-bold tracking-[0.18em] text-foreground/45 uppercase">{label}</p>
-                <p className="mt-1 text-lg leading-snug font-bold break-words text-foreground sm:text-xl">{value}</p>
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <p className="min-w-0 text-lg leading-snug font-bold break-words text-foreground sm:text-xl">{value}</p>
+                  {logo && (
+                    // The network's logo, square, beside its name (the ten /series filter networks only).
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-[0_6px_20px_-6px_rgba(255,255,255,0.5)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- a small TMDB logo, same as the /series network filter */}
+                      <img src={tmdbImage(logo, "w300") ?? ""} alt="" className="max-h-full max-w-full object-contain" loading="lazy" />
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
