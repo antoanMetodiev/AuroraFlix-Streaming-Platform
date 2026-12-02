@@ -29,6 +29,20 @@ export async function getSessionAuth(request: Request) {
   return requestState.toAuth() ?? { userId: null, getToken: async () => null };
 }
 
+/**
+ * Like getSessionAuth, but tells "signed out" apart from "can't tell yet":
+ * a page load whose short-lived session token has expired comes back as a
+ * handshake (no proxy.ts to do the redirect), which isn't "signed out".
+ */
+export async function getSessionState(request: Request): Promise<{ status: "signed-in"; userId: string } | { status: "signed-out" } | { status: "unknown" }> {
+  const requestState = await clerkClient.authenticateRequest(request, { authorizedParties });
+  if (requestState.status === "signed-in") {
+    const userId = requestState.toAuth()?.userId;
+    return userId ? { status: "signed-in", userId } : { status: "unknown" };
+  }
+  return requestState.status === "signed-out" ? { status: "signed-out" } : { status: "unknown" };
+}
+
 /** The Clerk backend client — server-only admin reads (lib/admin-users.ts). */
 export function clerkBackend() {
   return clerkClient;

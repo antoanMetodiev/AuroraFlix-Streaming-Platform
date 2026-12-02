@@ -1,5 +1,5 @@
 import "server-only";
-import { getClerkUser } from "@/lib/clerk-auth";
+import { clerkBackend, getClerkUser, getSessionState } from "@/lib/clerk-auth";
 
 /**
  * The site owner's tools (subtitle sources on players / cards, the
@@ -17,14 +17,9 @@ async function sha256(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export async function isAdminRequest(request: Request): Promise<boolean> {
-  let user;
-  try {
-    user = await getClerkUser(request);
-  } catch {
-    return false;
-  }
-  if (!user) return false;
+type ClerkUser = NonNullable<Awaited<ReturnType<typeof getClerkUser>>>;
+
+async function isAdminUser(user: ClerkUser): Promise<boolean> {
   const extra = new Set(
     (process.env.ADMIN_EMAILS ?? "")
       .split(",")
@@ -37,6 +32,33 @@ export async function isAdminRequest(request: Request): Promise<boolean> {
     if (extra.has(email) || ADMIN_EMAIL_SHA256.has(await sha256(email))) return true;
   }
   return false;
+}
+
+export async function isAdminRequest(request: Request): Promise<boolean> {
+  let user;
+  try {
+    user = await getClerkUser(request);
+  } catch {
+    return false;
+  }
+  return user ? isAdminUser(user) : false;
+}
+
+/**
+ * For the /admin pages (app/admin/layout.tsx): "admin", "denied" (signed out
+ * or someone else), or "unknown" — the session token expired and only the
+ * browser can refresh it, so the client gate asks /api/admin/me instead.
+ */
+export async function adminPageStatus(request: Request): Promise<"admin" | "denied" | "unknown"> {
+  try {
+    const session = await getSessionState(request);
+    if (session.status === "signed-out") return "denied";
+    if (session.status === "unknown") return "unknown";
+    const user = await clerkBackend().users.getUser(session.userId);
+    return (await isAdminUser(user)) ? "admin" : "denied";
+  } catch {
+    return "unknown";
+  }
 }
 
 export function forbidden() {
