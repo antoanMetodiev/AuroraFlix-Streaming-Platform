@@ -15,8 +15,7 @@ import { genreHeading } from "@/lib/genre-seo";
  * series online with Bulgarian subtitles (the hero and carousels above are
  * all images). Bulgarian is what gets indexed (see app/layout.tsx); the
  * English version is only for visitors who picked English. Also links every
- * genre page, so they get crawled and pass on relevance. Greek and Spanish
- * visitors get their own copy (without the Bulgarian-subtitles pitch).
+ * genre page, so they get crawled and pass on relevance.
  */
 const COPY = {
   bg: {
@@ -38,26 +37,6 @@ const COPY = {
     ],
     moviesHeading: "Movies by genre",
     seriesHeading: "Series by genre",
-  },
-  el: {
-    title: "Δες ταινίες και σειρές online",
-    paragraphs: [
-      "Το AuroraFlix είναι το μέρος για να βλέπεις ταινίες και σειρές online δωρεάν — σε HD και 4K, χωρίς εγγραφή. Κάθε μέρα προσθέτουμε νέες ταινίες και νέα επεισόδια.",
-      "Θα βρεις τις νέες κυκλοφορίες του 2026, χολιγουντιανές επιτυχίες, ταινίες δράσης, κωμωδίες, ταινίες τρόμου, θρίλερ, κινούμενα σχέδια για όλη την οικογένεια και δημοφιλείς σειρές με όλες τις σεζόν και τα επεισόδια.",
-      "Δεν βρίσκεις έναν τίτλο; Παράγγειλέ τον και θα τον προσθέσουμε στον κατάλογο.",
-    ],
-    moviesHeading: "Ταινίες ανά είδος",
-    seriesHeading: "Σειρές ανά είδος",
-  },
-  es: {
-    title: "Ver películas y series online",
-    paragraphs: [
-      "AuroraFlix es el lugar para ver películas y series online gratis — en HD y 4K, sin registrarte. Cada día añadimos películas nuevas y nuevos episodios.",
-      "Encontrarás los estrenos de 2026, éxitos de Hollywood, películas de acción, comedias, terror, suspense, animación para toda la familia y series de éxito con todas sus temporadas y episodios.",
-      "¿No encuentras un título? Pídelo y lo añadimos al catálogo.",
-    ],
-    moviesHeading: "Películas por género",
-    seriesHeading: "Series por género",
   },
 } as const satisfies Record<Locale, { title: string; paragraphs: readonly string[]; moviesHeading: string; seriesHeading: string }>;
 

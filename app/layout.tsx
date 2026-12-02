@@ -16,16 +16,16 @@ import "./globals.css";
 
 // Typography: Manrope for all running text and UI, Noto Serif Display for the
 // big "cinematic" type — page / section / movie titles, taglines and card
-// titles (the `font-display` utility, see globals.css). Both have Cyrillic
-// and Greek, so bg / el read in the real faces, not a system fallback.
+// titles (the `font-display` utility, see globals.css). Both have Cyrillic,
+// so Bulgarian reads in the real faces, not a system fallback.
 const manrope = Manrope({
   variable: "--font-manrope",
-  subsets: ["latin", "cyrillic", "greek"],
+  subsets: ["latin", "cyrillic"],
 });
 
 const notoSerifDisplay = Noto_Serif_Display({
   variable: "--font-noto-serif-display",
-  subsets: ["latin", "cyrillic", "greek"],
+  subsets: ["latin", "cyrillic"],
   style: ["normal", "italic"],
 });
 

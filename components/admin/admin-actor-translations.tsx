@@ -6,7 +6,7 @@ import { AdminNav } from "@/components/admin/admin-shared";
 
 type Progress = { done: number; last24h: number; last7d: number };
 type LocaleStats = Progress & { locale: string; biographies: number; placesOfBirth: number };
-type CatalogStats = { actors: number; locales: LocaleStats[]; allNonBg: Progress; checked: string };
+type CatalogStats = { actors: number; locales: LocaleStats[]; complete: Progress; checked: string };
 type TitleLocale = { locale: string; titles: number; descriptions: number; posters: number; logos: number; trailers: number; last24h: number; last7d: number };
 type EpisodeLocale = { locale: string; titles: number; descriptions: number; last24h: number; last7d: number };
 type TitleStats = { titles: number; locales: TitleLocale[]; episodes?: { episodes: number; locales: EpisodeLocale[] }; bgAudio?: number; checked: string };
@@ -16,16 +16,16 @@ type Response = {
   titles?: { movies: TitleStats | null; series: TitleStats | null };
 };
 
-const LOCALE_NAME: Record<string, string> = { bg: "Български", el: "Гръцки", es: "Испански" };
-// Bulgarian isn't tracked here — only the other languages.
-const SHOWN_LOCALES = ["el", "es"];
+const LOCALE_NAME: Record<string, string> = { bg: "Български" };
+// The site is Bulgarian + English; English is the actors' own data.
+const SHOWN_LOCALES = ["bg"];
 
 const number = (value: number) => value.toLocaleString("bg-BG");
 const percent = (part: number, whole: number) => (whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "—");
 
 /**
  * Admin only: /admin/actors — how many actors are already translated into
- * every language except Bulgarian (Greek + Spanish), per catalog, and how
+ * Bulgarian, per catalog, and how
  * many of them were done in the last 24 hours / 7 days.
  * /api/admin/actor-translations checks the caller; anyone else gets nothing.
  */
@@ -80,7 +80,7 @@ export function AdminActorTranslations() {
       {state.status === "error" && <p className="px-4 py-24 text-center text-foreground/55">Услугите не отговориха (може би се събуждат). Опитай пак след малко.</p>}
       {state.status === "ok" && (
         <>
-          <SectionHeading title="Актьори" note="Преведени на всички езици без български (гръцки + испански)." />
+          <SectionHeading title="Актьори" note="Преведени на български (име, биография, месторождение)." />
           <Totals data={state.data} />
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <Catalog title="Филми" stats={state.data.movies} />
@@ -117,12 +117,12 @@ function Totals({ data }: { data: Response }) {
   const catalogs = [data.movies, data.series].filter((c): c is CatalogStats => c !== null);
   const sum = (pick: (c: CatalogStats) => number) => catalogs.reduce((total, c) => total + pick(c), 0);
   const actors = sum((c) => c.actors);
-  const done = sum((c) => c.allNonBg.done);
+  const done = sum((c) => c.complete.done);
   return (
     <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
       <Tile label="Преведени (общо)" value={number(done)} hint={`${percent(done, actors)} от ${number(actors)}`} accent />
-      <Tile label="Нови за 24 ч" value={`+${number(sum((c) => c.allNonBg.last24h))}`} />
-      <Tile label="Нови за 7 дни" value={`+${number(sum((c) => c.allNonBg.last7d))}`} />
+      <Tile label="Нови за 24 ч" value={`+${number(sum((c) => c.complete.last24h))}`} />
+      <Tile label="Нови за 7 дни" value={`+${number(sum((c) => c.complete.last7d))}`} />
       <Tile label="Остават" value={number(Math.max(0, actors - done))} />
     </div>
   );
@@ -147,8 +147,8 @@ function Catalog({ title, stats }: { title: string; stats: CatalogStats | null }
       </section>
     );
   }
-  const { actors, allNonBg } = stats;
-  const share = actors > 0 ? Math.min(100, (allNonBg.done / actors) * 100) : 0;
+  const { actors, complete } = stats;
+  const share = actors > 0 ? Math.min(100, (complete.done / actors) * 100) : 0;
   const locales = stats.locales.filter((l) => SHOWN_LOCALES.includes(l.locale));
 
   return (
@@ -156,15 +156,15 @@ function Catalog({ title, stats }: { title: string; stats: CatalogStats | null }
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-semibold text-foreground">{title}</h2>
         <p className="text-sm text-foreground/55 tabular-nums">
-          {number(allNonBg.done)} / {number(actors)} · {percent(allNonBg.done, actors)}
+          {number(complete.done)} / {number(actors)} · {percent(complete.done, actors)}
         </p>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
         <div className="h-full rounded-full bg-violet-400" style={{ width: `${share}%` }} />
       </div>
       <p className="mt-2 text-sm text-foreground/70 tabular-nums">
-        Нови: <span className="font-semibold text-emerald-300">+{number(allNonBg.last24h)}</span> за 24 ч ·{" "}
-        <span className="font-semibold text-emerald-300">+{number(allNonBg.last7d)}</span> за 7 дни
+        Нови: <span className="font-semibold text-emerald-300">+{number(complete.last24h)}</span> за 24 ч ·{" "}
+        <span className="font-semibold text-emerald-300">+{number(complete.last7d)}</span> за 7 дни
       </p>
 
       <div className="mt-4 overflow-x-auto">
@@ -248,7 +248,7 @@ function TitlesCard({ title, stats }: { title: string; stats: TitleStats | null 
             </tr>
           </thead>
           <tbody>
-            {stats.locales.map((l) => (
+            {stats.locales.filter((l) => SHOWN_LOCALES.includes(l.locale)).map((l) => (
               <tr key={l.locale} className="border-t border-white/5 text-foreground/80">
                 <td className="py-2 pr-3">{LOCALE_NAME[l.locale] ?? l.locale}</td>
                 <td className="py-2 pr-3 text-right">{number(l.titles)}</td>
@@ -286,7 +286,7 @@ function EpisodesCard({ stats }: { stats: TitleStats | null }) {
             </tr>
           </thead>
           <tbody>
-            {episodes.locales.map((l) => (
+            {episodes.locales.filter((l) => SHOWN_LOCALES.includes(l.locale)).map((l) => (
               <tr key={l.locale} className="border-t border-white/5 text-foreground/80">
                 <td className="py-2 pr-3">{LOCALE_NAME[l.locale] ?? l.locale}</td>
                 <td className="py-2 pr-3 text-right">{number(l.titles)}</td>

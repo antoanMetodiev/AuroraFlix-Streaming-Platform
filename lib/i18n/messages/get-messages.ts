@@ -1,12 +1,10 @@
 import "server-only";
 import { dictionary, GENRE_TRANSLATIONS, type Locale, type TranslationKey } from "../dictionary";
-import { elGenres } from "../dictionary.el";
-import { esGenres } from "../dictionary.es";
 import { genreLabel, translate } from "../translate";
 import type { Messages } from "./types";
 
-// Every genre name any of the dictionaries translates.
-const GENRES = [...new Set([...Object.keys(GENRE_TRANSLATIONS), ...Object.keys(elGenres), ...Object.keys(esGenres)])];
+// Every genre name the dictionary translates.
+const GENRES = Object.keys(GENRE_TRANSLATIONS);
 
 /** One language's copy, built on the server for the root layout to hand to LocaleProvider. */
 export function getMessages(locale: Locale): Messages {

@@ -3,7 +3,7 @@ import { detectLocale } from "@/lib/i18n/detect-locale";
 /**
  * The language the caller's country maps to (same rule as the website — see
  * detectLocale): the mobile app asks this once, on its very first launch, so
- * a Greek or Spanish phone opens in its language the way the site does.
+ * a Bulgarian phone opens in Bulgarian the way the site does.
  * Cloudflare puts the caller's country in CF-IPCountry; without it (local dev)
  * it falls back to Accept-Language.
  */

@@ -26,11 +26,7 @@ export function ListPageHeading({
           ? "Онлайн филми"
           : "Онлайн сериали"
       : genre
-        ? locale === "en"
-          ? `${genreName(genre)} ${typeLabel}`
-          : // Greek / Spanish genre names are adjectives or nouns that don't
-            // simply prefix the type ("Películas de acción") — keep it neutral.
-            `${typeLabel}: ${genreName(genre)}`
+        ? `${genreName(genre)} ${typeLabel}`
         : typeLabel;
 
   return (

@@ -6,30 +6,6 @@ import { isLocale, type Locale } from "./dictionary";
  */
 const COUNTRY_LOCALES: Record<string, Locale> = {
   BG: "bg",
-  GR: "el",
-  CY: "el",
-  // Spain and the Spanish-speaking Americas / Equatorial Guinea.
-  ES: "es",
-  MX: "es",
-  AR: "es",
-  CO: "es",
-  CL: "es",
-  PE: "es",
-  VE: "es",
-  EC: "es",
-  GT: "es",
-  CU: "es",
-  BO: "es",
-  DO: "es",
-  HN: "es",
-  PY: "es",
-  SV: "es",
-  NI: "es",
-  CR: "es",
-  PA: "es",
-  UY: "es",
-  PR: "es",
-  GQ: "es",
 };
 
 /**
@@ -51,8 +27,7 @@ function acceptedLanguages(acceptLanguage: string): string[] {
  * The language a request should be rendered in:
  * 1. the visitor's saved choice (cookie) — always wins;
  * 2. crawlers → Bulgarian;
- * 3. the IP's country (Bulgaria → bg, Greece/Cyprus → el, Spanish-speaking
- *    countries → es, anywhere else → en);
+ * 3. the IP's country (Bulgaria → bg, anywhere else → en);
  * 4. no country known (local dev, no Cloudflare in front) → the browser's
  *    Accept-Language, else Bulgarian.
  * The client then saves whatever was picked as the cookie (LocaleProvider),
@@ -78,8 +53,6 @@ export function detectLocale({
 
   for (const language of acceptedLanguages(acceptLanguage ?? "")) {
     if (language === "bg") return "bg";
-    if (language === "el") return "el";
-    if (language === "es") return "es";
     if (language === "en") return "en";
   }
   return "bg";

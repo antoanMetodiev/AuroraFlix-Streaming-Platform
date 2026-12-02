@@ -89,72 +89,6 @@ const COPY: Record<Locale, Copy> = {
     contactBefore: "Send copyright requests and questions to ",
     contactAfter: ".",
   },
-  el: {
-    title: "Πνευματικά δικαιώματα (DMCA)",
-    updated: "Τελευταία ενημέρωση: 30 Νοεμβρίου 2026",
-    intro:
-      "Το AuroraFlix είναι ένα προσωπικό, μη εμπορικό έργο: ο ιστότοπος δεν έχει έσοδα — δεν υπάρχουν συνδρομές επί πληρωμή και δεν προβάλλουμε δικές μας διαφημίσεις. Σεβόμαστε τα πνευματικά δικαιώματα και αφαιρούμε περιεχόμενο όταν μας ζητηθεί βάσιμα.",
-    sections: [
-      {
-        heading: "1. Περιεχόμενο βίντεο",
-        body: "Δεν ανεβάζουμε ούτε αποθηκεύουμε αρχεία βίντεο στους διακομιστές μας. Τα βίντεο φορτώνονται από players τρίτων, και οι πληροφορίες των τίτλων (περιγραφές, αφίσες, ηθοποιοί) προέρχονται από το The Movie Database (TMDB).",
-      },
-      {
-        heading: "2. Υπότιτλοι",
-        body: "Οι βουλγαρικοί υπότιτλοι αποθηκεύονται στη δική μας βάση δεδομένων. Αν είστε δημιουργός υποτίτλων και δεν θέλετε να εμφανίζονται εδώ, γράψτε μας με τον ίδιο τρόπο και θα τους αφαιρέσουμε.",
-      },
-      {
-        heading: "3. Πώς να ζητήσετε αφαίρεση",
-        body: "Αν είστε κάτοχος των δικαιωμάτων ή εξουσιοδοτημένος εκπρόσωπός του και θεωρείτε ότι ένας τίτλος στον κατάλογό μας τα παραβιάζει, στείλτε email με:",
-        list: [
-          "το έργο που αφορά (τίτλος, έτος)·",
-          "τον σύνδεσμο ή τους συνδέσμους της σελίδας του στο AuroraFlix·",
-          "το όνομά σας / την επωνυμία και στοιχεία επικοινωνίας·",
-          "δήλωση ότι είστε κάτοχος των δικαιωμάτων ή εξουσιοδοτημένος να ενεργείτε για λογαριασμό του·",
-          "δήλωση ότι οι πληροφορίες του αιτήματος είναι ακριβείς.",
-        ],
-      },
-      {
-        heading: "4. Προθεσμία",
-        body: `Αφαιρούμε τον τίτλο από τον κατάλογο μέσα σε ${TAKEDOWN_HOURS} ώρες από τη λήψη πλήρους αιτήματος και δεν τον προσθέτουμε ξανά.`,
-      },
-    ],
-    contactBefore: "Στείλτε αιτήματα και ερωτήσεις για πνευματικά δικαιώματα στο ",
-    contactAfter: ".",
-  },
-  es: {
-    title: "Derechos de autor (DMCA)",
-    updated: "Última actualización: 30 de noviembre de 2026",
-    intro:
-      "AuroraFlix es un proyecto personal y sin ánimo de lucro: el sitio no genera ingresos — no hay planes de pago y no mostramos publicidad propia. Respetamos los derechos de autor y retiramos contenido cuando se nos pide con motivo.",
-    sections: [
-      {
-        heading: "1. Contenido de vídeo",
-        body: "No subimos ni almacenamos archivos de vídeo en nuestros servidores. Los vídeos se cargan desde reproductores de terceros, y la información de los títulos (sinopsis, pósteres, reparto) procede de The Movie Database (TMDB).",
-      },
-      {
-        heading: "2. Subtítulos",
-        body: "Los subtítulos en búlgaro se guardan en nuestra propia base de datos. Si eres autor de subtítulos y no quieres que se muestren aquí, escríbenos del mismo modo y los retiraremos.",
-      },
-      {
-        heading: "3. Cómo solicitar una retirada",
-        body: "Si eres titular de los derechos, o estás autorizado a actuar en su nombre, y crees que un título de nuestro catálogo los infringe, envíanos un correo con:",
-        list: [
-          "la obra afectada (título, año);",
-          "el enlace o enlaces a su página en AuroraFlix;",
-          "tu nombre / empresa y datos de contacto;",
-          "una declaración de que eres el titular de los derechos o estás autorizado a actuar en su nombre;",
-          "una declaración de que la información de la solicitud es exacta.",
-        ],
-      },
-      {
-        heading: "4. Plazo",
-        body: `Retiramos el título del catálogo en un plazo de ${TAKEDOWN_HOURS} horas desde que recibimos una solicitud completa, y no lo volvemos a añadir.`,
-      },
-    ],
-    contactBefore: "Envía las solicitudes y preguntas sobre derechos de autor a ",
-    contactAfter: ".",
-  },
 };
 
 export function DmcaView() {
@@ -201,5 +135,5 @@ export function DmcaView() {
 }
 
 function contactHeading(locale: Locale) {
-  return { bg: "Контакт", en: "Contact", el: "Επικοινωνία", es: "Contacto" }[locale];
+  return { bg: "Контакт", en: "Contact" }[locale];
 }

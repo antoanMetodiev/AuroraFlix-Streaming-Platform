@@ -6,4 +6,4 @@ import type { Locale } from "./dictionary";
  * Same list as dictionary.ts's LOCALES, which has to stay self-contained (the
  * mobile app's generator loads that file on its own) — keep the two in sync.
  */
-export const LOCALES = ["bg", "en", "el", "es"] as const satisfies readonly Locale[];
+export const LOCALES = ["bg", "en"] as const satisfies readonly Locale[];

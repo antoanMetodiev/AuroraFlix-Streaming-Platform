@@ -8,7 +8,7 @@ import { FRESH_CATALOG_COOKIE } from "@/lib/fresh-catalog";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 
 /**
- * Asks for the visitor's language (?lang=bg|el|es — see getRequestLocale):
+ * Asks for the visitor's language (?lang=bg — see getRequestLocale):
  * the movies / series services then answer with that language's titles,
  * descriptions, posters and trailers where TMDB has them, and the English
  * title in `originalTitle`. English needs no parameter. Off for the sitemap,

@@ -10,8 +10,6 @@ import { LOCALES } from "@/lib/i18n/locales";
 const NATIVE_NAMES: Record<Locale, string> = {
   bg: "Български",
   en: "English",
-  el: "Ελληνικά",
-  es: "Español",
 };
 
 /**

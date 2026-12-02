@@ -20,8 +20,6 @@ function readLocaleCookie(): Locale {
 const COPY = {
   en: { errorTitle: "Something went wrong", errorDesc: "An unexpected error interrupted this page. It's usually temporary — try again in a moment.", errorCode: "Error code", retry: "Try again", goHome: "Go to homepage" },
   bg: { errorTitle: "Нещо се обърка", errorDesc: "Неочаквана грешка прекъсна страницата. Обикновено е временно — опитай пак след малко.", errorCode: "Код на грешката", retry: "Опитай отново", goHome: "Към началото" },
-  el: { errorTitle: "Κάτι πήγε στραβά", errorDesc: "Ένα απρόσμενο σφάλμα διέκοψε τη σελίδα. Συνήθως είναι προσωρινό — δοκίμασε ξανά σε λίγο.", errorCode: "Κωδικός σφάλματος", retry: "Δοκίμασε ξανά", goHome: "Αρχική σελίδα" },
-  es: { errorTitle: "Algo salió mal", errorDesc: "Un error inesperado interrumpió esta página. Suele ser temporal — inténtalo de nuevo en un momento.", errorCode: "Código de error", retry: "Reintentar", goHome: "Ir al inicio" },
 } satisfies Record<Locale, Record<string, string>>;
 
 // Cookies don't change while this page is up; subscribe is a no-op.
