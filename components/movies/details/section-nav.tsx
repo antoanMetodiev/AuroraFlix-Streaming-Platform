@@ -12,7 +12,9 @@ const ACTIVE_LINE = 0.35;
 
 /**
  * Side rail on the details page (desktop only): one dot per <NavSection>,
- * the current one lit up. Sections stream in late (facts, similar titles) or
+ * the current one lit up. Just the dots until hovered (then the names show),
+ * so it fits the gutter each <NavSection> keeps free for it (xl:pr-10) and
+ * never covers the controls at the right end of the section headings. Sections stream in late (facts, similar titles) or
  * render nothing at all, so the list is re-read whenever the page changes.
  */
 export function SectionNav() {
@@ -146,8 +148,7 @@ export function SectionNav() {
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-sm whitespace-nowrap transition-all duration-300 ${
                     active
-                      ? // The rail floats over full-width carousels, so the current label gets its own glass pill.
-                        "bg-black/55 font-medium text-foreground opacity-100 ring-1 ring-white/10 backdrop-blur-md group-hover/nav:bg-white/10"
+                      ? "bg-white/10 font-medium text-foreground opacity-0 group-hover/nav:opacity-100"
                       : "text-foreground/60 opacity-0 group-hover/nav:opacity-100 hover:text-foreground"
                   }`}
                 >

@@ -25,10 +25,8 @@ export function CastSection({ cast, backgroundImgUrl }: { cast: Actor[]; backgro
 
   return (
     <section className="mx-auto max-w-[100rem] px-4 pt-4 pb-16 sm:px-6 sm:pb-24">
-      {/* The arrows sit in the heading row — over the track they covered the cards —
-          right after the title: at the far right they were under the floating buttons. */}
+      {/* The arrows sit in the heading row — over the track they covered the cards. */}
       <SectionHeading
-        asideAtStart
         aside={
           (canScrollLeft || canScrollRight) && (
             <>
