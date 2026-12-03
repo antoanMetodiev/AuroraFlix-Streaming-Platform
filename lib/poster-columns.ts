@@ -3,7 +3,7 @@
  * "Trending" showcase).
  *
  * With plenty of titles each column gets its own (#1, #4, #7… in the first).
- * With few — the homepage keeps only the top 5 — round-robin would leave a
+ * With few — the homepage keeps only the top 7 — round-robin would leave a
  * column with one or two titles repeated over and over (the 3rd column was a
  * single poster). So then every column carries the whole list, each starting
  * at a different place, and is repeated until it holds at least

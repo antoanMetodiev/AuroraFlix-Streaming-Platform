@@ -25,8 +25,8 @@ export const metadata: Metadata = {
 
 // How many of each kind the homepage uses (hero, showcase, backdrop). The
 // trending endpoints return up to 10 each; only the top N are kept.
-const HOME_MOVIES = 5;
-const HOME_SERIES = 5;
+const HOME_MOVIES = 7;
+const HOME_SERIES = 7;
 
 // The endpoints list #1 last (see toShowcaseItems), so the top N are the
 // last N entries — order is kept so the showcase's reverse() still works.
