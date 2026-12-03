@@ -15,86 +15,47 @@ const BigImageLightbox = dynamic(() => import("@/components/ui/big-image-lightbo
 });
 import { SectionHeading } from "@/components/movies/details/section-heading";
 import { useTranslation } from "@/lib/i18n/locale-context";
-import type { ImageType, MediaImage } from "@/types/media-image";
+import type { MediaImage } from "@/types/media-image";
 
 const PAGE_SIZE = 8;
 const LOAD_MORE_STEP = 8;
 
+/** Stills (backdrops) only — the posters tab was dropped (2026-12-03). */
 export function ImageGallery({ images }: { images: MediaImage[] }) {
   const { t } = useTranslation();
-  const [activeType, setActiveType] = useState<ImageType>("BACKDROP");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   // The index into `visible` the lightbox opened on — not the clicked image's
   // URL — so its own prev/next arrows can page through the same on-screen set.
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  // Only after the viewer switches tabs do the tiles animate in (one after
-  // another) — on first view they are simply there.
-  const [hasSwitched, setHasSwitched] = useState(false);
 
-  const allOfType = getImagesByType(images, activeType);
+  const allOfType = getImagesByType(images, "BACKDROP");
   const visible = allOfType.slice(0, visibleCount);
   const isExpanded = visible.length === allOfType.length && allOfType.length > PAGE_SIZE;
 
-  if (images.length === 0) return null;
-
-  const switchTab = (type: ImageType) => {
-    if (type === activeType) return;
-    setHasSwitched(true);
-    setActiveType(type);
-    setVisibleCount(PAGE_SIZE);
-    setLightboxIndex(null);
-  };
+  if (allOfType.length === 0) return null;
 
   return (
     <section className="mx-auto mt-16 mb-24 max-w-[110rem] px-4 sm:mt-20 sm:mb-32 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <SectionHeading className="mb-0">{t("sections.images")}</SectionHeading>
-
-        <div className="relative grid grid-cols-2 gap-1 rounded-full border border-foreground/10 bg-foreground/5 p-1">
-          {/* The white highlight slides between the two tabs. */}
-          <span
-            aria-hidden
-            className={`absolute inset-y-1 left-1 w-[calc(50%-0.375rem)] rounded-full bg-white transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              activeType === "BACKDROP" ? "translate-x-0" : "translate-x-[calc(100%+0.25rem)]"
-            }`}
-          />
-          {(["BACKDROP", "POSTER"] as const).map((imageType) => (
-            <button
-              key={imageType}
-              type="button"
-              onClick={() => switchTab(imageType)}
-              className={`relative z-10 flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-500 sm:px-5 sm:text-sm ${
-                activeType === imageType ? "text-neutral-900" : "text-foreground/60 hover:text-foreground"
-              }`}
-            >
-              {imageType === "BACKDROP" ? t("sections.backdrops") : t("sections.posters")}
-              <span className="text-[0.625rem] font-bold tabular-nums opacity-50 sm:text-[0.6875rem]">
-                {getImagesByType(images, imageType).length}
-              </span>
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-baseline gap-3">
+        <SectionHeading className="mb-0">{t("sections.backdrops")}</SectionHeading>
+        <span className="text-sm font-bold text-foreground/40 tabular-nums">{allOfType.length}</span>
       </div>
 
       {lightboxIndex !== null && (
         <BigImageLightbox
-          images={visible.map((image) => ({ url: image.imageURL, type: activeType }))}
+          images={visible.map((image) => ({ url: image.imageURL, type: "BACKDROP" as const }))}
           initialIndex={lightboxIndex}
           onClose={() => setLightboxIndex(null)}
         />
       )}
 
-      {/* Keyed by tab, so switching remounts the tiles and replays their entrance. */}
-      <div key={activeType} className="mt-6 grid grid-cols-2 gap-4 sm:mt-8 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:mt-8 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
         {visible.map((image, index) => (
           <button
             key={image.id}
             type="button"
             onClick={() => setLightboxIndex(index)}
-            style={hasSwitched ? { animationDelay: `${Math.min(index, 8) * 45}ms` } : undefined}
-            className={`group relative w-full cursor-pointer overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/10 transition-all duration-300 outline-none hover:-translate-y-1 hover:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] hover:ring-white/30 focus-visible:ring-2 focus-visible:ring-white ${
-              activeType === "BACKDROP" ? "aspect-[21.3/11.8]" : "aspect-[22/30]"
-            } ${hasSwitched ? "animate-card-in" : ""}`}
+            className={`group relative w-full cursor-pointer overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/10 transition-all duration-300 outline-none hover:-translate-y-1 hover:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] hover:ring-white/30 focus-visible:ring-2 focus-visible:ring-white aspect-[21.3/11.8]`}
           >
             <FadeInImage
               // Tiles are at most ~27vw wide; the lightbox loads the big version.

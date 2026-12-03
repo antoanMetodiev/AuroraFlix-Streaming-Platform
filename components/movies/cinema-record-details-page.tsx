@@ -18,6 +18,7 @@ import {
 } from "@/components/movies/details/lazy-sections";
 
 import { tmdbImage } from "@/lib/tmdb";
+import { getImagesByType } from "@/lib/images";
 
 import type { Movie } from "@/types/movie";
 import type { Series } from "@/types/series";
@@ -29,6 +30,8 @@ export function CinemaRecordDetailsPage({
   record: Movie | Series;
   type: "movie" | "series";
 }) {
+  const stills = getImagesByType(record.imagesList, "BACKDROP");
+
   return (
     // -mt-16 lifts the whole page (banner first) up under the floating header.
     // overflow-x-clip, not -hidden: "hidden" made this box a scroll container
@@ -83,17 +86,12 @@ export function CinemaRecordDetailsPage({
           />
         </NavSection>
 
-        {record.imagesList &&
-          record.imagesList.length >
-            0 && (
-            <NavSection id="images" label="sections.images">
-              <LazyImageGallery
-                images={
-                  record.imagesList
-                }
-              />
-            </NavSection>
-          )}
+        {stills.length > 0 && (
+          <NavSection id="images" label="sections.backdrops">
+            {/* Only the stills go to the browser — posters aren't shown. */}
+            <LazyImageGallery images={stills} />
+          </NavSection>
+        )}
 
         {type === "series" ? (
           <NavSection id="watch" label="sections.episodes">
