@@ -13,7 +13,6 @@ import { SectionNav } from "@/components/movies/details/section-nav";
 import { AdminTakedown } from "@/components/movies/details/admin-takedown";
 import {
   LazyCastSection,
-  LazyImageGallery,
   LazyCommentsSection,
 } from "@/components/movies/details/lazy-sections";
 
@@ -82,18 +81,6 @@ export function CinemaRecordDetailsPage({
             }
           />
         </NavSection>
-
-        {record.imagesList &&
-          record.imagesList.length >
-            0 && (
-            <NavSection id="images" label="sections.images">
-              <LazyImageGallery
-                images={
-                  record.imagesList
-                }
-              />
-            </NavSection>
-          )}
 
         {type === "series" ? (
           <NavSection id="watch" label="sections.episodes">
