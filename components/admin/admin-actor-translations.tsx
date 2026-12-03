@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader } from "@/components/ui/loader";
 import { AdminNav } from "@/components/admin/admin-shared";
+import { BigStat, PageIntro, Panel, ProgressRow, Section, Summary, plural, type Tone } from "@/components/admin/admin-ui";
 
 type Progress = { done: number; last24h: number; last7d: number };
 type LocaleStats = Progress & { locale: string; biographies: number; placesOfBirth: number };
@@ -16,7 +17,6 @@ type Response = {
   titles?: { movies: TitleStats | null; series: TitleStats | null };
 };
 
-const LOCALE_NAME: Record<string, string> = { bg: "Български" };
 // The site is Bulgarian + English; English is the actors' own data.
 const SHOWN_LOCALES = ["bg"];
 
@@ -58,257 +58,194 @@ export function AdminActorTranslations() {
   return (
     <div className="mx-auto max-w-[100rem] px-4 pt-6 pb-16 sm:px-6">
       <AdminNav />
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Преводи</h1>
-          <p className="mt-1 text-sm text-foreground/55">Актьори, заглавия, епизоди и БГ аудио — какво е готово и колко ново е добавено.</p>
-        </div>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <PageIntro
+          emoji="🇧🇬"
+          title="Преводи"
+          lead="Колко от каталога вече е на български: имената на актьорите, заглавията и описанията на филмите и сериалите, епизодите. Преводите се правят автоматично всеки ден — тук виждаш докъде са стигнали."
+          help={
+            <>
+              <p>Всяка лента показва колко е готово. Когато стигне 100%, става зелена.</p>
+              <p>
+                <b>Нови за 24 ч / 7 дни</b> = колко са преведени наскоро. Ако е 0 няколко дни подред, значи преводачът е спрял и трябва да се провери.
+              </p>
+              <p>„Ще е готово след около…“ е само прогноза по темпото от последните 7 дни.</p>
+            </>
+          }
+        />
         {state.status === "ok" && (
           <button
             type="button"
             onClick={refresh}
             disabled={refreshing}
-            className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-foreground/80 transition hover:bg-white/10 disabled:opacity-50"
+            className="rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-foreground/80 transition hover:bg-white/10 disabled:opacity-50"
           >
-            {refreshing ? "Обновява се…" : "Обнови"}
+            {refreshing ? "⏳ Обновява се…" : "🔄 Обнови"}
           </button>
         )}
       </div>
 
       {state.status === "loading" && <Loader className="min-h-[40vh]" />}
       {state.status === "forbidden" && <p className="px-4 py-24 text-center text-foreground/55">Тази страница не е достъпна.</p>}
-      {state.status === "error" && <p className="px-4 py-24 text-center text-foreground/55">Услугите не отговориха (може би се събуждат). Опитай пак след малко.</p>}
-      {state.status === "ok" && (
-        <>
-          <SectionHeading title="Актьори" note="Преведени на български (име, биография, месторождение)." />
-          <Totals data={state.data} />
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <Catalog title="Филми" stats={state.data.movies} />
-            <Catalog title="Сериали" stats={state.data.series} />
-          </div>
-
-          <SectionHeading title="Заглавия" note="Преведено заглавие, описание и локализирани постер, лого и трейлър — по език." />
-          <div className="mt-4 grid gap-6 lg:grid-cols-2">
-            <TitlesCard title="Филми" stats={state.data.titles?.movies ?? null} />
-            <TitlesCard title="Сериали" stats={state.data.titles?.series ?? null} />
-          </div>
-
-          <div className="mt-10 grid gap-6 lg:grid-cols-[2fr_1fr]">
-            <div>
-              <SectionHeading title="Епизоди" note="Преведени имена и описания на епизодите на сериалите." flush />
-              <EpisodesCard stats={state.data.titles?.series ?? null} />
-            </div>
-            <div>
-              <SectionHeading title="БГ аудио" note="Филми с български дублаж (филтърът „БГ аудио“)." flush />
-              <BgAudioCard stats={state.data.titles?.movies ?? null} />
-            </div>
-          </div>
-
-          <p className="mt-6 text-xs text-foreground/40">
-            „Нови“ = записани през последните 24 часа / 7 дни (и редове, обновени наново). Един актьор може да е и във филмите, и в сериалите — тогава се брои и в двата каталога. БГ аудио няма дата, затова е само общ брой.
-          </p>
-        </>
-      )}
+      {state.status === "error" && <p className="px-4 py-24 text-center text-foreground/55">😴 Услугите не отговориха (може би се събуждат). Опитай пак след минутка с „Обнови“.</p>}
+      {state.status === "ok" && <Body data={state.data} />}
     </div>
   );
 }
 
-function Totals({ data }: { data: Response }) {
+/** "~12 дни" from what's left and the last 7 days' pace. */
+function eta(left: number, last7d: number) {
+  if (left <= 0) return "✅ готово";
+  if (last7d <= 0) return "⏸️ напоследък не напредва";
+  const days = Math.ceil(left / (last7d / 7));
+  if (days <= 1) return "около 1 ден";
+  if (days < 60) return `около ${days} дни`;
+  return `около ${Math.round(days / 30)} месеца`;
+}
+
+function Body({ data }: { data: Response }) {
   const catalogs = [data.movies, data.series].filter((c): c is CatalogStats => c !== null);
-  const sum = (pick: (c: CatalogStats) => number) => catalogs.reduce((total, c) => total + pick(c), 0);
-  const actors = sum((c) => c.actors);
-  const done = sum((c) => c.complete.done);
+  const actors = catalogs.reduce((a, c) => a + c.actors, 0);
+  const actorsDone = catalogs.reduce((a, c) => a + c.complete.done, 0);
+  const actors24 = catalogs.reduce((a, c) => a + c.complete.last24h, 0);
+  const actors7 = catalogs.reduce((a, c) => a + c.complete.last7d, 0);
+  const mt = data.titles?.movies ?? null;
+  const st = data.titles?.series ?? null;
+  const bgOf = (s: TitleStats | null) => s?.locales.find((l) => l.locale === "bg");
+  const mBg = bgOf(mt);
+  const sBg = bgOf(st);
+  const ep = st?.episodes;
+  const epBg = ep?.locales.find((l) => l.locale === "bg");
+
+  const items: { tone: Tone; text: React.ReactNode }[] = [];
+  if (actors) {
+    items.push({
+      tone: actorsDone >= actors ? "good" : actors7 > 0 ? "info" : "warn",
+      text: (
+        <>
+          Актьори: преведени са <b>{number(actorsDone)} от {number(actors)}</b> ({percent(actorsDone, actors)}). За последните 7 дни: <b>+{number(actors7)}</b>. Ще е готово след {eta(actors - actorsDone, actors7)}.
+        </>
+      ),
+    });
+  }
+  if (mt && mBg) items.push({ tone: mBg.titles >= mt.titles ? "good" : "info", text: <>Филми: <b>{number(mBg.titles)} от {number(mt.titles)}</b> имат българско заглавие ({percent(mBg.titles, mt.titles)}).</> });
+  if (st && sBg) items.push({ tone: sBg.titles >= st.titles ? "good" : "info", text: <>Сериали: <b>{number(sBg.titles)} от {number(st.titles)}</b> имат българско заглавие ({percent(sBg.titles, st.titles)}).</> });
+  if (ep && epBg) items.push({ tone: "info", text: <>Епизоди: <b>{number(epBg.titles)} от {number(ep.episodes)}</b> имат българско име ({percent(epBg.titles, ep.episodes)}). Ще е готово след {eta(ep.episodes - epBg.titles, epBg.last7d)}.</> });
+  if (mt?.bgAudio !== undefined) items.push({ tone: "info", text: <>🇧🇬 <b>{plural(mt.bgAudio, "филм е", "филма са")}</b> с български дублаж (БГ аудио).</> });
+  const stalled = actors7 === 0 && actors > actorsDone;
+  if (stalled) items.push({ tone: "bad", text: <>Преводачът на актьори <b>не е превел нищо за 7 дни</b> — вероятно е спрял. Провери tools/translations-backfill в PM2.</> });
+
   return (
-    <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <Tile label="Преведени (общо)" value={number(done)} hint={`${percent(done, actors)} от ${number(actors)}`} accent />
-      <Tile label="Нови за 24 ч" value={`+${number(sum((c) => c.complete.last24h))}`} />
-      <Tile label="Нови за 7 дни" value={`+${number(sum((c) => c.complete.last7d))}`} />
-      <Tile label="Остават" value={number(Math.max(0, actors - done))} />
+    <div className="mt-6 space-y-10">
+      <Summary items={items} />
+
+      <Section n={1} emoji="🎭" title="Актьори" lead="Име, биография и място на раждане на български.">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <BigStat emoji="✅" label="Преведени" value={number(actorsDone)} explain={`${percent(actorsDone, actors)} от всички ${number(actors)} актьори`} accent />
+          <BigStat emoji="🆕" label="Нови за 24 часа" value={`+${number(actors24)}`} explain="преведени през последното денонощие" />
+          <BigStat emoji="📅" label="Нови за 7 дни" value={`+${number(actors7)}`} explain="преведени през последната седмица" />
+          <BigStat emoji="⏳" label="Остават" value={number(Math.max(0, actors - actorsDone))} explain={`Ще е готово след ${eta(actors - actorsDone, actors7)}.`} />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <ActorCatalog title="Актьори от филмите" emoji="🎞️" stats={data.movies} />
+          <ActorCatalog title="Актьори от сериалите" emoji="📺" stats={data.series} />
+        </div>
+        <p className="text-xs text-foreground/45">Един актьор може да играе и във филм, и в сериал — тогава се брои и на двете места.</p>
+      </Section>
+
+      <Section n={2} emoji="🎬" title="Филми и сериали" lead="Българско заглавие, описание, постер, лого и трейлър.">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <TitlesPanel title="Филми" emoji="🎞️" stats={mt} />
+          <TitlesPanel title="Сериали" emoji="📺" stats={st} />
+        </div>
+      </Section>
+
+      <Section n={3} emoji="📼" title="Епизоди и БГ аудио">
+        <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+          <Panel emoji="📼" title="Епизоди на сериалите" explain="Име и описание на всеки епизод на български.">
+            {ep && epBg ? (
+              <div className="space-y-4">
+                <ProgressRow label="Име на епизода" done={epBg.titles} total={ep.episodes} />
+                <ProgressRow label="Описание на епизода" done={epBg.descriptions} total={ep.episodes} />
+                <p className="text-sm text-foreground/70">
+                  Нови: <b className="text-emerald-300">+{number(epBg.last24h)}</b> за 24 часа · <b className="text-emerald-300">+{number(epBg.last7d)}</b> за 7 дни · готово след {eta(ep.episodes - epBg.titles, epBg.last7d)}
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-foreground/55">😴 Услугата не отговори.</p>
+            )}
+          </Panel>
+          <Panel emoji="🇧🇬" title="Филми с БГ аудио" explain="Филми с български дублаж — показват се във филтъра „БГ аудио“.">
+            {mt?.bgAudio !== undefined ? (
+              <div>
+                <p className="font-display text-4xl font-semibold text-foreground tabular-nums">{number(mt.bgAudio)}</p>
+                <p className="mt-1 text-sm text-foreground/60">
+                  {percent(mt.bgAudio, mt.titles)} от всички {number(mt.titles)} филма
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-foreground/55">😴 Услугата не отговори.</p>
+            )}
+          </Panel>
+        </div>
+      </Section>
     </div>
   );
 }
 
-function Tile({ label, value, hint, accent }: { label: string; value: string; hint?: string; accent?: boolean }) {
-  return (
-    <div className={`rounded-2xl border p-4 ${accent ? "border-violet-300/30 bg-violet-500/10" : "border-white/10 bg-white/[0.03]"}`}>
-      <p className="text-xs font-medium tracking-wide text-foreground/50 uppercase">{label}</p>
-      <p className="mt-1 font-display text-2xl font-semibold text-foreground tabular-nums sm:text-3xl">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-foreground/50 tabular-nums">{hint}</p>}
-    </div>
-  );
-}
-
-function Catalog({ title, stats }: { title: string; stats: CatalogStats | null }) {
+function ActorCatalog({ title, emoji, stats }: { title: string; emoji: string; stats: CatalogStats | null }) {
   if (!stats) {
     return (
-      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-        <p className="mt-2 text-sm text-foreground/55">Услугата не отговори.</p>
-      </section>
+      <Panel emoji={emoji} title={title}>
+        <p className="text-sm text-foreground/55">😴 Услугата не отговори.</p>
+      </Panel>
     );
   }
-  const { actors, complete } = stats;
-  const share = actors > 0 ? Math.min(100, (complete.done / actors) * 100) : 0;
-  const locales = stats.locales.filter((l) => SHOWN_LOCALES.includes(l.locale));
-
+  const bg = stats.locales.find((l) => SHOWN_LOCALES.includes(l.locale));
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-        <p className="text-sm text-foreground/55 tabular-nums">
-          {number(complete.done)} / {number(actors)} · {percent(complete.done, actors)}
+    <Panel emoji={emoji} title={title} explain={`Общо ${number(stats.actors)} актьори. „Напълно готов“ = има и име, и биография, и място на раждане.`}>
+      <div className="space-y-4">
+        <ProgressRow label="Напълно готови" done={stats.complete.done} total={stats.actors} />
+        {bg && (
+          <>
+            <ProgressRow label="Име на български" done={bg.done} total={stats.actors} />
+            <ProgressRow label="Биография на български" done={bg.biographies} total={stats.actors} />
+            <ProgressRow label="Място на раждане" done={bg.placesOfBirth} total={stats.actors} />
+          </>
+        )}
+        <p className="text-sm text-foreground/70">
+          Нови: <b className="text-emerald-300">+{number(stats.complete.last24h)}</b> за 24 часа · <b className="text-emerald-300">+{number(stats.complete.last7d)}</b> за 7 дни
         </p>
       </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full bg-violet-400" style={{ width: `${share}%` }} />
-      </div>
-      <p className="mt-2 text-sm text-foreground/70 tabular-nums">
-        Нови: <span className="font-semibold text-emerald-300">+{number(complete.last24h)}</span> за 24 ч ·{" "}
-        <span className="font-semibold text-emerald-300">+{number(complete.last7d)}</span> за 7 дни
-      </p>
-
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-sm tabular-nums">
-          <thead>
-            <tr className="text-left text-xs text-foreground/45 uppercase">
-              <th className="py-2 pr-3 font-medium">Език</th>
-              <th className="py-2 pr-3 text-right font-medium">Имена</th>
-              <th className="py-2 pr-3 text-right font-medium">Биографии</th>
-              <th className="py-2 pr-3 text-right font-medium">Месторождение</th>
-              <th className="py-2 text-right font-medium">24 ч / 7 д</th>
-            </tr>
-          </thead>
-          <tbody>
-            {locales.map((l) => (
-              <tr key={l.locale} className="border-t border-white/5 text-foreground/80">
-                <td className="py-2 pr-3">{LOCALE_NAME[l.locale] ?? l.locale}</td>
-                <td className="py-2 pr-3 text-right">{number(l.done)}</td>
-                <td className="py-2 pr-3 text-right">{number(l.biographies)}</td>
-                <td className="py-2 pr-3 text-right">{number(l.placesOfBirth)}</td>
-                <td className="py-2 text-right text-emerald-300/90">
-                  +{number(l.last24h)} / +{number(l.last7d)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    </Panel>
   );
 }
 
-function SectionHeading({ title, note, flush }: { title: string; note: string; flush?: boolean }) {
-  return (
-    <div className={flush ? "" : "mt-10"}>
-      <h2 className="font-display text-xl font-semibold text-foreground sm:text-2xl">{title}</h2>
-      <p className="mt-0.5 text-sm text-foreground/55">{note}</p>
-    </div>
-  );
-}
-
-function Unavailable({ title }: { title?: string }) {
-  return (
-    <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      {title && <h3 className="text-lg font-semibold text-foreground">{title}</h3>}
-      <p className={`${title ? "mt-2 " : ""}text-sm text-foreground/55`}>Услугата не отговори.</p>
-    </section>
-  );
-}
-
-function TitlesCard({ title, stats }: { title: string; stats: TitleStats | null }) {
-  if (!stats) return <Unavailable title={title} />;
+function TitlesPanel({ title, emoji, stats }: { title: string; emoji: string; stats: TitleStats | null }) {
+  if (!stats) {
+    return (
+      <Panel emoji={emoji} title={title}>
+        <p className="text-sm text-foreground/55">😴 Услугата не отговори.</p>
+      </Panel>
+    );
+  }
   const bg = stats.locales.find((l) => l.locale === "bg");
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-        <p className="text-sm text-foreground/55 tabular-nums">{number(stats.titles)} в каталога</p>
-      </div>
-      {bg && (
-        <>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-violet-400" style={{ width: `${Math.min(100, stats.titles > 0 ? (bg.titles / stats.titles) * 100 : 0)}%` }} />
-          </div>
-          <p className="mt-2 text-sm text-foreground/70 tabular-nums">
-            БГ заглавие: <span className="font-semibold text-foreground">{number(bg.titles)}</span> · {percent(bg.titles, stats.titles)}
+    <Panel emoji={emoji} title={`${title} — ${plural(stats.titles, "заглавие", "заглавия")} в каталога`} explain="Колко от тях вече имат всяко нещо на български.">
+      {bg ? (
+        <div className="space-y-4">
+          <ProgressRow label="Заглавие на български" done={bg.titles} total={stats.titles} />
+          <ProgressRow label="Описание на български" done={bg.descriptions} total={stats.titles} />
+          <ProgressRow label="Постер на български" done={bg.posters} total={stats.titles} hint="Не всеки филм има български постер — 100% тук не е възможно." />
+          <ProgressRow label="Лого на български" done={bg.logos} total={stats.titles} />
+          <ProgressRow label="Трейлър на български" done={bg.trailers} total={stats.titles} />
+          <p className="text-sm text-foreground/70">
+            Нови: <b className="text-emerald-300">+{number(bg.last24h)}</b> за 24 часа · <b className="text-emerald-300">+{number(bg.last7d)}</b> за 7 дни
           </p>
-        </>
+        </div>
+      ) : (
+        <p className="text-sm text-foreground/55">Още няма преводи.</p>
       )}
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-sm tabular-nums">
-          <thead>
-            <tr className="text-left text-xs text-foreground/45 uppercase">
-              <th className="py-2 pr-3 font-medium">Език</th>
-              <th className="py-2 pr-3 text-right font-medium">Заглавия</th>
-              <th className="py-2 pr-3 text-right font-medium">Описания</th>
-              <th className="py-2 pr-3 text-right font-medium">Постери</th>
-              <th className="py-2 pr-3 text-right font-medium">Лога</th>
-              <th className="py-2 pr-3 text-right font-medium">Трейлъри</th>
-              <th className="py-2 text-right font-medium">24 ч / 7 д</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stats.locales.filter((l) => SHOWN_LOCALES.includes(l.locale)).map((l) => (
-              <tr key={l.locale} className="border-t border-white/5 text-foreground/80">
-                <td className="py-2 pr-3">{LOCALE_NAME[l.locale] ?? l.locale}</td>
-                <td className="py-2 pr-3 text-right">{number(l.titles)}</td>
-                <td className="py-2 pr-3 text-right">{number(l.descriptions)}</td>
-                <td className="py-2 pr-3 text-right">{number(l.posters)}</td>
-                <td className="py-2 pr-3 text-right">{number(l.logos)}</td>
-                <td className="py-2 pr-3 text-right">{number(l.trailers)}</td>
-                <td className="py-2 text-right text-emerald-300/90">
-                  +{number(l.last24h)} / +{number(l.last7d)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
-function EpisodesCard({ stats }: { stats: TitleStats | null }) {
-  const episodes = stats?.episodes;
-  if (!episodes) return <Unavailable />;
-  return (
-    <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <p className="text-sm text-foreground/55 tabular-nums">{number(episodes.episodes)} епизода в каталога</p>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-sm tabular-nums">
-          <thead>
-            <tr className="text-left text-xs text-foreground/45 uppercase">
-              <th className="py-2 pr-3 font-medium">Език</th>
-              <th className="py-2 pr-3 text-right font-medium">Имена</th>
-              <th className="py-2 pr-3 text-right font-medium">Описания</th>
-              <th className="py-2 pr-3 text-right font-medium">Дял</th>
-              <th className="py-2 text-right font-medium">24 ч / 7 д</th>
-            </tr>
-          </thead>
-          <tbody>
-            {episodes.locales.filter((l) => SHOWN_LOCALES.includes(l.locale)).map((l) => (
-              <tr key={l.locale} className="border-t border-white/5 text-foreground/80">
-                <td className="py-2 pr-3">{LOCALE_NAME[l.locale] ?? l.locale}</td>
-                <td className="py-2 pr-3 text-right">{number(l.titles)}</td>
-                <td className="py-2 pr-3 text-right">{number(l.descriptions)}</td>
-                <td className="py-2 pr-3 text-right">{percent(l.titles, episodes.episodes)}</td>
-                <td className="py-2 text-right text-emerald-300/90">
-                  +{number(l.last24h)} / +{number(l.last7d)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
-function BgAudioCard({ stats }: { stats: TitleStats | null }) {
-  if (!stats || stats.bgAudio === undefined) return <Unavailable />;
-  return (
-    <div className="mt-4">
-      <Tile label="Филми с БГ аудио" value={number(stats.bgAudio)} hint={`${percent(stats.bgAudio, stats.titles)} от ${number(stats.titles)}`} accent />
-    </div>
+    </Panel>
   );
 }

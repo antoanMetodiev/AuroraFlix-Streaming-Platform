@@ -67,7 +67,11 @@ export function queries(days: number) {
         any(properties.$geoip_country_name) as country, any(properties.$geoip_city_name) as city,
         max(event = '$pageview' and match(properties.$pathname, '^/(movies|series)/[^/]+$') and not match(properties.$pathname, '^/(movies|series)/(search|bg-audio)$')) as title_page,
         argMinIf(properties.title, timestamp, event = 'play_started') as first_play,
-        any(distinct_id) as visitor
+        any(distinct_id) as visitor,
+        argMaxIf(properties.$pathname, timestamp, event = '$pageview') as exit_path,
+        argMaxIf(properties.title, timestamp, event = '$pageview') as exit_title,
+        countIf(event = 'watched_60_min') as w60,
+        any(properties.$browser_language) as language
       from events where ${base} and \`$session_id\` is not null
       group by sid having pv > 0 order by start desc limit 20000`,
     previous: `select uniq(\`$session_id\`), countIf(event = '$pageview'), countIf(event = 'play_started'), countIf(event = 'watched_10_min'), countIf(event = 'search_submitted')
@@ -105,6 +109,9 @@ export function queries(days: number) {
         and event in ('$pageview', 'play_started', 'watched_10_min', 'watched_30_min', 'watched_60_min', 'search_submitted', 'player_switched', 'assistant_message_sent', 'title_requested', 'subtitles_requested', '$rageclick')
         and not match(properties.$pathname, '^/admin')
       order by timestamp desc limit 150`,
+    clicks: `select coalesce(nullIf(trim(elements_chain_texts[1]), ''), trim(toString(properties.$el_text)), '') as text, properties.$pathname as path, count() as c
+      from events where ${base} and event = '$autocapture' and properties.$event_type = 'click' and not match(properties.$pathname, '^/admin')
+      group by text, path order by c desc limit 500`,
     replays: `select session_id from session_replay_events where start_time > now() - interval ${days} day group by session_id limit 5000`,
   };
 }
@@ -210,6 +217,9 @@ function sourceName(ref: string, utm: string) {
   return r.replace(/^www\./, "");
 }
 
+const LANGUAGES: Record<string, string> = { bg: "Български", en: "Английски", de: "Немски", ru: "Руски", es: "Испански", fr: "Френски", it: "Италиански", tr: "Турски", el: "Гръцки", ro: "Румънски", mk: "Македонски", sr: "Сръбски", uk: "Украински", pl: "Полски", nl: "Нидерландски" };
+const languageName = (code: string) => (code ? (LANGUAGES[code.slice(0, 2).toLowerCase()] ?? code) : "");
+
 const DEVICE: Record<string, string> = { Mobile: "Телефон", Desktop: "Компютър", Tablet: "Таблет", Console: "Конзола", Wearable: "Часовник" };
 
 function count<T>(items: T[], key: (item: T) => string, limit = 12) {
@@ -271,6 +281,12 @@ export type AnalyticsData = {
   sessions: { id: string; start: string; seconds: number; pages: number; plays: number; watched10: number; device: string; browser: string; os: string; source: string; entry: string; firstPlay: string; country: string; replay: boolean }[];
   feed: { at: string; sid: string; kind: string; text: string; path: string; device: string }[];
   replays: number;
+  exits: Bar[];
+  languages: Bar[];
+  watchTime: Bar[];
+  mix: { movies: number; series: number; bgAudio: number; plays: number };
+  clicks: { text: string; page: string; count: number }[];
+  liveNow: { id: string; page: string; device: string; source: string; minutes: number }[];
 };
 
 // ---------------------------------------------------------------- build
@@ -296,7 +312,7 @@ export function build(days: number, r: Record<keyof ReturnType<typeof queries>, 
 
   // ---- sessions
   const sessions = r.sessions.map((row) => {
-    const [sid, start, end, pv, plays, w10, w30, searches, ref, utm, entry, device, browser, os, country, city, titlePage, firstPlay, visitor] = row;
+    const [sid, start, end, pv, plays, w10, w30, searches, ref, utm, entry, device, browser, os, country, city, titlePage, firstPlay, visitor, exitPath, exitTitle, w60, language] = row;
     const startMs = Date.parse(str(start));
     const endMs = Date.parse(str(end));
     return {
@@ -319,6 +335,10 @@ export function build(days: number, r: Record<keyof ReturnType<typeof queries>, 
       titlePage: truthy(titlePage),
       firstPlay: str(firstPlay),
       visitor: str(visitor),
+      exitPath: str(exitPath),
+      exitTitle: str(exitTitle),
+      w60: num(w60),
+      language: str(language),
     };
   });
   const playedSessions = new Set(sessions.filter((s) => s.plays > 0).map((s) => s.id));
@@ -566,5 +586,41 @@ export function build(days: number, r: Record<keyof ReturnType<typeof queries>, 
     })),
     feed,
     replays: replayIds.size,
+    exits: count(sessions, (s) => pageGroup(s.exitPath)),
+    languages: count(sessions, (s) => languageName(s.language)),
+    watchTime: [
+      { name: "Само разглеждаха, не пуснаха нищо", value: sessions.filter((s) => s.plays === 0).length },
+      { name: "Пуснаха, но под 10 минути", value: sessions.filter((s) => s.plays > 0 && s.w10 === 0).length },
+      { name: "Гледаха 10 – 30 минути", value: sessions.filter((s) => s.w10 > 0 && s.w30 === 0).length },
+      { name: "Гледаха 30 – 60 минути", value: sessions.filter((s) => s.w30 > 0 && s.w60 === 0).length },
+      { name: "Гледаха над 1 час", value: sessions.filter((s) => s.w60 > 0).length },
+    ],
+    mix: (() => {
+      let movies = 0;
+      let series = 0;
+      let bgAudio = 0;
+      for (const title of titles.values()) {
+        if (title.kind === "tv") series += title.plays;
+        else movies += title.plays;
+        bgAudio += title.bgAudio;
+      }
+      return { movies, series, bgAudio, plays: movies + series };
+    })(),
+    clicks: (() => {
+      const map = new Map<string, { text: string; page: string; count: number }>();
+      for (const [text, path, c] of r.clicks) {
+        const label = str(text).replace(/s+/g, " ").trim().slice(0, 60);
+        if (!label) continue;
+        const page = pageGroup(str(path));
+        const k = `${label}|${page}`;
+        const row = map.get(k) ?? { text: label, page, count: 0 };
+        row.count += num(c);
+        map.set(k, row);
+      }
+      return [...map.values()].sort((a, b) => b.count - a.count).slice(0, 25);
+    })(),
+    liveNow: sessions
+      .filter((s) => now - s.endMs < 5 * 60_000)
+      .map((s) => ({ id: s.id, page: pageLabel(s.exitPath, s.exitTitle), device: s.device, source: s.source, minutes: Math.max(1, Math.round((now - s.startMs) / 60_000)) })),
   };
 }

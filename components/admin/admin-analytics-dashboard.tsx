@@ -1,15 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { Activity, AlertTriangle, Bot, Clock, ExternalLink, Eye, Gauge, Globe, MonitorSmartphone, MousePointerClick, Play, Search, Sparkles, Tv, Users } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
 import { AdminNav, ago, dateTime, titleHref } from "@/components/admin/admin-shared";
-import { BarList, Delta, Funnel, HourColumns, StatusValue, TrendChart, fmt, type Status } from "@/components/admin/admin-analytics-charts";
+import { BarList, Funnel, HourColumns, StatusValue, TrendChart, fmt, type Status } from "@/components/admin/admin-analytics-charts";
+import { BigStat, PageIntro, Panel, Section, Summary, byDay, compare, plural, type Tone } from "@/components/admin/admin-ui";
 import type { AnalyticsData } from "@/lib/posthog-admin";
 
 const RANGES = [
-  { days: 1, label: "24 часа" },
+  { days: 1, label: "Днес (24 ч)" },
   { days: 7, label: "7 дни" },
   { days: 30, label: "30 дни" },
   { days: 90, label: "90 дни" },
@@ -18,26 +18,27 @@ const RANGES = [
 const POSTHOG = "https://eu.posthog.com/project/379814";
 
 type State = { status: "loading" } | { status: "forbidden" } | { status: "not-configured" } | { status: "error" } | { status: "ok"; data: AnalyticsData };
+type Metric = "sessions" | "pageviews" | "plays";
 
 function duration(seconds: number) {
-  if (!seconds) return "0 с";
-  if (seconds < 60) return `${Math.round(seconds)} с`;
+  if (!seconds) return "0 секунди";
+  if (seconds < 60) return `${Math.round(seconds)} секунди`;
   const m = Math.floor(seconds / 60);
-  if (m < 60) return `${m} мин ${Math.round(seconds % 60)} с`;
+  if (m < 60) return `${m} мин ${Math.round(seconds % 60)} сек`;
   return `${Math.floor(m / 60)} ч ${m % 60} мин`;
 }
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 
 /**
  * Admin only: /admin/analytics — what visitors do on the site, from PostHog
- * (anonymous, cookieless), in the site's own look. /api/admin/analytics
- * checks the caller and holds the PostHog key.
+ * (anonymous, cookieless), written so that anyone can read it: a summary in
+ * plain sentences, then numbered sections, each chart with a "what this
+ * means" line. /api/admin/analytics checks the caller and holds the key.
  */
 export function AdminAnalyticsDashboard() {
   const [days, setDays] = useState<number>(7);
   const [state, setState] = useState<State>({ status: "loading" });
   const [refreshing, setRefreshing] = useState(false);
-  const [metric, setMetric] = useState<"sessions" | "pageviews" | "plays">("sessions");
 
   const load = useCallback(async (range: number, fresh = false) => {
     try {
@@ -56,7 +57,7 @@ export function AdminAnalyticsDashboard() {
     void load(days);
   }, [days, load]);
 
-  // The "now on the site" number, kept fresh while the page is open.
+  // Keeps "on the site now" fresh while the tab is open.
   useEffect(() => {
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void load(days);
@@ -73,13 +74,28 @@ export function AdminAnalyticsDashboard() {
   return (
     <div className="mx-auto max-w-[100rem] px-4 pt-6 pb-16 sm:px-6">
       <AdminNav />
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Аналитика</h1>
-          <p className="mt-1 text-sm text-foreground/55">Какво правят посетителите на сайта — анонимно, без бисквитки (PostHog). Твоите посещения не се броят.</p>
-        </div>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <PageIntro
+          emoji="📊"
+          title="Аналитика"
+          lead="Какво правят хората на сайта: колко идват, какво гледат, какво търсят и къде срещат проблеми. Всичко е анонимно — не знаем кой е кой. Твоите собствени посещения не се броят."
+          help={
+            <>
+              <p>
+                <b>Посещение</b> = един човек отваря сайта и разглежда (докато не го затвори). Ако същият човек дойде утре пак, това е второ посещение.
+              </p>
+              <p>
+                <b>Пуснал</b> = натиснал Play на филм или епизод. <b>Гледал 10+ мин</b> = плейърът е стоял отворен и видим поне 10 минути.
+              </p>
+              <p>
+                Горе вдясно избираш за какъв период да са числата. Под всяка графика има 💡 с обяснение. Задръж мишката върху лента, за да видиш подробности.
+              </p>
+              <p>✅ = добре · 👀 = виж го · ⚠️ = проблем.</p>
+            </>
+          }
+        />
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1">
+          <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1" role="group" aria-label="Период">
             {RANGES.map((range) => (
               <button
                 key={range.days}
@@ -88,7 +104,7 @@ export function AdminAnalyticsDashboard() {
                   setDays(range.days);
                   setState({ status: "loading" });
                 }}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${days === range.days ? "bg-white text-neutral-900" : "text-foreground/65 hover:text-foreground"}`}
+                className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${days === range.days ? "bg-white text-neutral-900" : "text-foreground/65 hover:text-foreground"}`}
               >
                 {range.label}
               </button>
@@ -99,14 +115,11 @@ export function AdminAnalyticsDashboard() {
               type="button"
               onClick={refresh}
               disabled={refreshing}
-              className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-foreground/80 transition hover:bg-white/10 disabled:opacity-50"
+              className="rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-foreground/80 transition hover:bg-white/10 disabled:opacity-50"
             >
-              {refreshing ? "Обновява се…" : "Обнови"}
+              {refreshing ? "⏳ Обновява се…" : "🔄 Обнови"}
             </button>
           )}
-          <a href={POSTHOG} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-2 text-xs text-foreground/60 hover:text-foreground">
-            PostHog <ExternalLink size={12} />
-          </a>
         </div>
       </div>
 
@@ -114,462 +127,561 @@ export function AdminAnalyticsDashboard() {
       {state.status === "forbidden" && <p className="px-4 py-24 text-center text-foreground/55">Тази страница не е достъпна.</p>}
       {state.status === "not-configured" && (
         <div className="mx-auto mt-16 max-w-xl rounded-2xl border border-amber-300/25 bg-amber-500/10 p-6 text-sm text-amber-100">
-          <p className="font-semibold">PostHog ключът липсва или е невалиден.</p>
+          <p className="font-semibold">⚠️ Липсва ключът за PostHog.</p>
           <p className="mt-2 text-amber-100/80">
-            Създай Personal API key в PostHog (Settings → Personal API keys, scope <code>query:read</code>, проект AuroraFlix) и го сложи като secret на Worker-а: <code>npx wrangler secret put POSTHOG_PERSONAL_API_KEY</code>.
+            Създай Personal API key в PostHog (Settings → Personal API keys, Query: Read, проект AuroraFlix) и го сложи на сайта: <code>npx wrangler secret put POSTHOG_PERSONAL_API_KEY</code>.
           </p>
         </div>
       )}
-      {state.status === "error" && <p className="px-4 py-24 text-center text-foreground/55">PostHog не отговори. Опитай пак след малко.</p>}
-      {state.status === "ok" && <Dashboard data={state.data} metric={metric} setMetric={setMetric} />}
+      {state.status === "error" && <p className="px-4 py-24 text-center text-foreground/55">😕 PostHog не отговори. Опитай пак след малко с „Обнови“.</p>}
+      {state.status === "ok" && <Dashboard data={state.data} />}
     </div>
   );
 }
 
-function Card({ title, icon: Icon, hint, children, className = "", action }: { title: string; icon?: typeof Eye; hint?: string; children: React.ReactNode; className?: string; action?: React.ReactNode }) {
-  return (
-    <section className={`min-w-0 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 ${className}`}>
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
-            {Icon && <Icon size={16} className="shrink-0 text-violet-300" />}
-            {title}
-          </h2>
-          {hint && <p className="mt-0.5 text-xs text-foreground/50">{hint}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Kpi({ label, value, hint, now, before, accent }: { label: string; value: string; hint?: string; now?: number; before?: number; accent?: boolean }) {
-  return (
-    <div className={`rounded-2xl border p-4 ${accent ? "border-violet-300/30 bg-violet-500/10" : "border-white/10 bg-white/[0.03]"}`}>
-      <p className="text-xs font-medium tracking-wide text-foreground/50 uppercase">{label}</p>
-      <div className="mt-1 flex items-baseline gap-2">
-        <p className="font-display text-2xl font-semibold text-foreground tabular-nums">{value}</p>
-        {now != null && before != null && <Delta now={now} before={before} />}
-      </div>
-      {hint && <p className="mt-0.5 text-xs text-foreground/50">{hint}</p>}
-    </div>
-  );
-}
+const PERIOD_WORDS: Record<number, { now: string; before: string }> = {
+  1: { now: "последните 24 часа", before: "предишните 24 часа" },
+  7: { now: "последните 7 дни", before: "предишните 7 дни" },
+  30: { now: "последните 30 дни", before: "предишните 30 дни" },
+  90: { now: "последните 90 дни", before: "предишните 90 дни" },
+};
 
 const vital = (value: number | null, good: number, poor: number): Status => (value == null ? null : value <= good ? "good" : value <= poor ? "ok" : "bad");
 
-function Dashboard({ data, metric, setMetric }: { data: AnalyticsData; metric: "sessions" | "pageviews" | "plays"; setMetric: (m: "sessions" | "pageviews" | "plays") => void }) {
+/** The page's story in plain sentences, from the data. */
+function buildSummary(d: AnalyticsData) {
+  const t = d.totals;
+  const words = PERIOD_WORDS[d.days] ?? PERIOD_WORDS[7];
+  const items: { tone: Tone; text: React.ReactNode }[] = [];
+
+  if (!t.sessions) {
+    items.push({ tone: "info", text: `За ${words.now} още няма посещения.` });
+    return items;
+  }
+
+  const change = compare(t.sessions, d.previous.sessions, words.before);
+  items.push({
+    tone: change?.tone === "bad" ? "warn" : "good",
+    text: (
+      <>
+        За {words.now} сайтът е посетен <b>{plural(t.sessions, "път", "пъти")}</b> от около <b>{plural(t.visitors, "човек", "души")}</b>.
+        {change && d.previous.sessions > 0 && <> Това е {change.text.replace(/^[▲▼➖]\s*/, "")}.</>}
+      </>
+    ),
+  });
+
+  items.push({
+    tone: t.playRate >= 0.4 ? "good" : "warn",
+    text: (
+      <>
+        <b>{pct(t.playRate)}</b> от посещенията пускат нещо да гледат{t.playRate >= 0.4 ? " — много добре." : " — повечето само разглеждат."}
+      </>
+    ),
+  });
+
+  if (t.plays) {
+    const kept = t.watched10 / t.plays;
+    items.push({
+      tone: kept >= 0.35 ? "good" : "warn",
+      text: (
+        <>
+          От всички пускания <b>{pct(kept)}</b> стигат до 10 минути гледане{kept < 0.35 ? " — много хора спират рано (може плейърът да не им тръгва)." : "."}
+        </>
+      ),
+    });
+  }
+
+  if (d.titles[0]?.plays) {
+    items.push({
+      tone: "info",
+      text: (
+        <>
+          Най-гледано: <b>„{d.titles[0].title}“</b> ({plural(d.titles[0].plays, "пускане", "пускания")}).
+          {d.titles[1]?.plays ? <> След него — „{d.titles[1].title}“.</> : null}
+        </>
+      ),
+    });
+  }
+
+  const best = [...d.players].filter((p) => p.plays >= 3).sort((a, b) => b.watched10 / b.plays - a.watched10 / a.plays)[0];
+  if (best) items.push({ tone: "good", text: <>Най-добрият плейър е <b>{best.name}</b> — при него {pct(best.watched10 / best.plays)} от хората гледат над 10 минути.</> });
+
+  const fromCount = new Map<string, number>();
+  for (const s of d.switches) fromCount.set(s.from, (fromCount.get(s.from) ?? 0) + s.count);
+  const worst = [...fromCount.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (worst && worst[1] >= 3) items.push({ tone: "warn", text: <>Хората най-често сменят <b>от {worst[0]}</b> към друг плейър ({plural(worst[1], "път", "пъти")}) — вероятно понякога не им тръгва.</> });
+
+  if (d.searches.missing.length) {
+    const examples = d.searches.missing.slice(0, 3).map((s) => `„${s.query}“`).join(", ");
+    items.push({ tone: "warn", text: <>Има <b>{plural(d.searches.missing.length, "търсене", "търсения")}</b>, след които никой не пусна нищо — например {examples}. Може би ги нямаме в каталога.</> });
+  }
+
+  const realSources = d.sources.filter((s) => s.name !== "Директно" && s.name !== "Вътрешен");
+  if (realSources[0]) items.push({ tone: "info", text: <>Отвън хората идват най-много от <b>{realSources[0].name}</b> ({plural(realSources[0].value, "посещение", "посещения")}).</> });
+
+  const phone = d.devices.find((x) => x.name === "Телефон")?.value ?? 0;
+  if (t.sessions >= 5) items.push({ tone: "info", text: <>{pct(phone / t.sessions)} от посещенията са от <b>телефон</b>, останалите — от компютър или таблет.</> });
+
+  const jumpy = d.vitals.filter((v) => vital(v.cls, 0.1, 0.25) === "bad" && v.samples >= 3).map((v) => v.page);
+  if (jumpy.length) items.push({ tone: "bad", text: <>Съдържанието <b>подскача при зареждане</b> на: {jumpy.join(", ")}. Това дразни хората и сваля сайта в Google.</> });
+  const slow = d.vitals.filter((v) => vital(v.lcp, 2500, 4000) === "bad" && v.samples >= 3).map((v) => v.page);
+  if (slow.length) items.push({ tone: "bad", text: <>Бавно зареждане (над 4 секунди) на: {slow.join(", ")}.</> });
+
+  const rage = d.frustration.reduce((a, f) => a + f.count, 0);
+  if (rage) items.push({ tone: "warn", text: <>{plural(rage, "път", "пъти")} някой е кликнал и <b>нищо не е станало</b> — виж раздел 7.</> });
+
+  const peak = d.hours.indexOf(Math.max(...d.hours));
+  items.push({ tone: "info", text: <>Най-много хора идват между <b>{String(peak).padStart(2, "0")}:00 и {String((peak + 1) % 24).padStart(2, "0")}:00</b> часа.</> });
+
+  return items;
+}
+
+function Dashboard({ data }: { data: AnalyticsData }) {
+  const [metric, setMetric] = useState<Metric>("sessions");
   const t = data.totals;
-  const prev = data.previous;
-  const period = data.days === 1 ? "предходните 24 ч" : `предходните ${data.days} дни`;
-  const metricLabel = { sessions: "Сесии", pageviews: "Прегледи", plays: "Пускания" }[metric];
-  const titlePlays = data.titles.map((title) => ({
-    name: `${title.title}`,
-    value: title.plays,
-    hint: `${title.kind === "tv" ? "Сериал" : "Филм"} · ${title.watched10} до 10+ мин · ${title.watched30} до 30+ мин${title.bgAudio ? ` · ${title.bgAudio} с БГ аудио` : ""}`,
-    href: titleHref(title.kind, title.tmdbId, title.title) ?? undefined,
-  }));
+  const words = PERIOD_WORDS[data.days] ?? PERIOD_WORDS[7];
+  const metricLabel = { sessions: "Посещения", pageviews: "Отворени страници", plays: "Пуснати" }[metric];
 
   return (
-    <div className="mt-6 space-y-6">
-      {/* Live strip */}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-emerald-300/20 bg-emerald-500/[0.07] px-4 py-3 text-sm">
-        <span className="flex items-center gap-2 font-semibold text-emerald-200">
-          <span className="relative flex h-2.5 w-2.5">
-            {data.live.now > 0 && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />}
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
-          </span>
-          {fmt(data.live.now)} на сайта сега
-        </span>
-        <span className="text-foreground/60">{fmt(data.live.lastHour)} сесии през последния час</span>
-        <span className="ml-auto text-xs text-foreground/40">данни от {ago(data.generatedAt)}</span>
-      </div>
+    <div className="mt-6 space-y-10">
+      <LiveNow data={data} />
+      <Summary items={buildSummary(data)} />
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        <Kpi label="Посещения" value={fmt(t.sessions)} now={t.sessions} before={prev.sessions} hint={`≈ ${fmt(t.visitors)} посетители · спрямо ${period}`} accent />
-        <Kpi label="Отворени страници" value={fmt(t.pageviews)} now={t.pageviews} before={prev.pageviews} hint={`${t.pagesPerSession.toFixed(1)} на посещение`} />
-        <Kpi label="Пуснати" value={fmt(t.plays)} now={t.plays} before={prev.plays} hint={`${pct(t.playRate)} от посещенията пускат нещо`} />
-        <Kpi label="Гледали 10+ мин" value={fmt(t.watched10)} now={t.watched10} before={prev.watched10} hint={t.plays ? `${pct(t.watched10 / t.plays)} от пусканията` : undefined} />
-        <Kpi label="Време на сайта" value={duration(t.medianDuration)} hint={`медиана · средно ${duration(t.avgDuration)}`} />
-        <Kpi label="Излизат веднага" value={pct(t.bounceRate)} hint="1 страница и нищо пуснато" />
-      </div>
-
-      {/* Trend + hours */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card
-          title={`${metricLabel} ${data.days === 1 ? "по часове" : "по дни"}`}
-          icon={Activity}
-          action={
-            <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-0.5">
-              {(["sessions", "pageviews", "plays"] as const).map((m) => (
-                <button key={m} type="button" onClick={() => setMetric(m)} className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${metric === m ? "bg-white text-neutral-900" : "text-foreground/60 hover:text-foreground"}`}>
-                  {{ sessions: "Сесии", pageviews: "Прегледи", plays: "Пускания" }[m]}
-                </button>
-              ))}
-            </div>
-          }
-        >
-          <TrendChart metricLabel={metricLabel} points={data.series.map((point) => ({ label: point.label, value: point[metric], hint: `${fmt(point.sessions)} сесии · ${fmt(point.pageviews)} прегледа · ${fmt(point.plays)} пускания` }))} />
-        </Card>
-        <Card title="По кое време идват" icon={Clock} hint="Начало на посещението, българско време">
-          <HourColumns hours={data.hours} />
-        </Card>
-      </div>
-
-      {/* Funnel + titles */}
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card title="От посещение до гледане" icon={Sparkles} hint="Колко посещения стигат до всяка стъпка. „Гледал“ = плейърът е отворен и табът е видим.">
-          <Funnel
-            steps={[
-              { name: "Посещения", value: data.funnel.sessions },
-              { name: "Отворили филм или сериал", value: data.funnel.titlePage },
-              { name: "Натиснали Play", value: data.funnel.play },
-              { name: "Гледали 10+ мин", value: data.funnel.watched10 },
-              { name: "Гледали 30+ мин", value: data.funnel.watched30 },
-            ]}
-          />
-        </Card>
-        <Card title="Най-гледани заглавия" icon={Tv} hint="Пускания · задръж мишката за подробности">
-          <BarList items={titlePlays} limit={10} empty="Още никой не е пуснал нищо." />
-        </Card>
-      </div>
-
-      {/* Players */}
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card title="Плейъри" icon={Play} hint="Колко пъти е пуснат всеки и колко често хората остават 10+ мин">
-          {data.players.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-foreground/45">
-                    <th className="pb-2 font-medium">Плейър</th>
-                    <th className="pb-2 text-right font-medium">Пускания</th>
-                    <th className="pb-2 text-right font-medium">10+ мин</th>
-                    <th className="pb-2 text-right font-medium">30+ мин</th>
-                    <th className="w-1/3 pb-2 pl-4 font-medium">Остават 10+ мин</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {data.players.map((player) => {
-                    const rate = player.plays ? player.watched10 / player.plays : 0;
-                    return (
-                      <tr key={player.id}>
-                        <td className="py-2 text-foreground/90">
-                          {player.name}
-                          {player.bgAudio > 0 && <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-foreground/60">БГ аудио {player.bgAudio}</span>}
-                        </td>
-                        <td className="py-2 text-right tabular-nums">{fmt(player.plays)}</td>
-                        <td className="py-2 text-right tabular-nums">{fmt(player.watched10)}</td>
-                        <td className="py-2 text-right tabular-nums">{fmt(player.watched30)}</td>
-                        <td className="py-2 pl-4">
-                          <div className="flex items-center gap-2">
-                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-                              <div className="h-full rounded-full bg-violet-400/70" style={{ width: `${Math.min(100, rate * 100)}%` }} />
-                            </div>
-                            <span className="w-9 text-right text-xs tabular-nums text-foreground/70">{pct(rate)}</span>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="py-6 text-center text-sm text-foreground/45">Няма пускания още.</p>
-          )}
-        </Card>
-        <Card title="Смени на плейър" icon={MousePointerClick} hint="Много смени ОТ даден плейър = при хората той не тръгва">
-          <BarList
-            items={data.switches.map((s) => ({ name: `${s.from}  →  ${s.to}`, value: s.count, hint: s.auto ? `${s.auto} от тях автоматично` : undefined }))}
-            empty="Никой не е сменял плейър."
-          />
-        </Card>
-      </div>
-
-      {/* Search */}
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card title="Какво търсят" icon={Search} hint="Задръж мишката: колко от тези посещения после пускат нещо">
-          <BarList items={data.searches.top.map((s) => ({ name: `${s.query}`, value: s.count, hint: `${s.type} · ${s.withPlay} от ${s.count} последвани от Play` }))} empty="Няма търсения." />
-        </Card>
-        <Card title="Търсят, но не пускат нищо" icon={AlertTriangle} hint="Най-вероятно го нямаме — кандидати за каталога">
-          {data.searches.missing.length ? (
-            <ul className="divide-y divide-white/5">
-              {data.searches.missing.slice(0, 15).map((s) => (
-                <li key={s.query} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span className="min-w-0 truncate text-foreground/90">„{s.query}“</span>
-                  <span className="shrink-0 text-xs text-foreground/50 tabular-nums">
-                    {s.count}× · {ago(s.last)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="py-6 text-center text-sm text-foreground/45">Всички търсения завършват с Play 🎉</p>
-          )}
-        </Card>
-      </div>
-
-      {/* Audience */}
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-        <Card title="Откъде идват" icon={Globe}>
-          <BarList items={data.sources} total={t.sessions} />
-        </Card>
-        <Card title="Първа страница" icon={Eye} hint="Къде влизат">
-          <BarList items={data.landing} total={t.sessions} />
-        </Card>
-        <Card title="Устройства" icon={MonitorSmartphone}>
-          <BarList items={data.devices} total={t.sessions} />
-          <div className="mt-4 border-t border-white/5 pt-3">
-            <p className="mb-2 text-xs text-foreground/45">Браузъри</p>
-            <BarList items={data.browsers} total={t.sessions} limit={5} />
-          </div>
-        </Card>
-        <Card title="Държави" icon={Users}>
-          <BarList items={data.countries.filter((c) => c.name !== "Неизвестно")} total={t.sessions} empty="PostHog не пази държавата: в настройките е включено „Discard client IP data“." />
-          <div className="mt-4 border-t border-white/5 pt-3">
-            <p className="mb-2 text-xs text-foreground/45">Операционни системи</p>
-            <BarList items={data.os} total={t.sessions} limit={5} />
-          </div>
-        </Card>
-      </div>
-
-      {/* Pages */}
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card title="Видове страници" icon={Eye} hint="Прегледи · колко надолу скролват · колко време стоят">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-foreground/45">
-                  <th className="pb-2 font-medium">Страница</th>
-                  <th className="pb-2 text-right font-medium">Прегледи</th>
-                  <th className="pb-2 text-right font-medium">Скрол</th>
-                  <th className="pb-2 text-right font-medium">Време</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {data.pages.map((page) => (
-                  <tr key={page.name}>
-                    <td className="py-2 text-foreground/90">{page.name}</td>
-                    <td className="py-2 text-right tabular-nums">{fmt(page.views)}</td>
-                    <td className="py-2 text-right tabular-nums text-foreground/70">{page.scroll == null ? "—" : pct(page.scroll)}</td>
-                    <td className="py-2 text-right tabular-nums text-foreground/70">{page.seconds == null ? "—" : duration(page.seconds)}</td>
-                  </tr>
+      {/* 1 */}
+      <Section n={1} emoji="👥" title="Колко хора идват" lead={`Числата са за ${words.now}. Под всяко число пише дали е повече или по-малко от ${words.before}.`}>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <BigStat emoji="🚪" label="Посещения" value={fmt(t.sessions)} change={compare(t.sessions, data.previous.sessions, words.before)} explain={`Толкова пъти някой е отворил сайта. Около ${fmt(t.visitors)} различни души.`} accent />
+          <BigStat emoji="▶️" label="Пуснаха нещо" value={fmt(t.plays)} change={compare(t.plays, data.previous.plays, words.before)} explain={`Толкова пъти е натиснат Play. ${pct(t.playRate)} от посещенията пускат поне едно нещо.`} />
+          <BigStat emoji="🍿" label="Гледаха над 10 минути" value={fmt(t.watched10)} change={compare(t.watched10, data.previous.watched10, words.before)} explain="Толкова пъти някой е останал да гледа поне 10 минути — значи плейърът е тръгнал и му е харесало." />
+          <BigStat emoji="⏱️" label="Колко време стоят" value={duration(t.medianDuration)} explain={`Половината посещения са по-кратки от това, половината — по-дълги. Средно: ${duration(t.avgDuration)}. ${pct(t.bounceRate)} си тръгват веднага, без да пуснат нищо.`} />
+        </div>
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Panel
+            emoji="📈"
+            title={`${metricLabel} ${data.days === 1 ? "по часове" : "по дни"}`}
+            explain="Колкото по-високо е линията, толкова повече. Задръж мишката върху графиката, за да видиш точното число за всеки ден."
+            action={
+              <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-0.5">
+                {(["sessions", "pageviews", "plays"] as const).map((m) => (
+                  <button key={m} type="button" onClick={() => setMetric(m)} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${metric === m ? "bg-white text-neutral-900" : "text-foreground/60 hover:text-foreground"}`}>
+                    {{ sessions: "Посещения", pageviews: "Страници", plays: "Пуснати" }[m]}
+                  </button>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-        <Card title="Най-отваряни страници" icon={Eye}>
-          <BarList items={data.topPages.map((page) => ({ name: page.name, value: page.views, href: page.path, hint: page.scroll == null ? undefined : `скрол ${pct(page.scroll)}` }))} limit={10} />
-        </Card>
-      </div>
+              </div>
+            }
+          >
+            <TrendChart metricLabel={metricLabel} points={data.series.map((p) => ({ label: p.label, value: p[metric], hint: `${fmt(p.sessions)} посещения · ${fmt(p.pageviews)} страници · ${fmt(p.plays)} пуснати` }))} />
+          </Panel>
+          <Panel emoji="🕐" title="По кое време на деня идват" explain="Всяка колонка е един час (българско време). По-висока колонка = повече хора идват в този час.">
+            <HourColumns hours={data.hours} />
+          </Panel>
+        </div>
+      </Section>
 
-      {/* Problems */}
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card title="Скорост на сайта при хората" icon={Gauge} hint="75-и персентил · добре: LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1">
-          {data.vitals.length ? (
+      {/* 2 */}
+      <Section n={2} emoji="🎬" title="Какво гледат">
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Panel emoji="🪜" title="От влизане до гледане" explain="Всяко стъпало показва колко посещения са стигнали дотам. Където лентата рязко намалява — там губим хората.">
+            <Funnel
+              steps={[
+                { name: "Влязоха в сайта", value: data.funnel.sessions },
+                { name: "Отвориха филм или сериал", value: data.funnel.titlePage },
+                { name: "Натиснаха Play", value: data.funnel.play },
+                { name: "Гледаха над 10 минути", value: data.funnel.watched10 },
+                { name: "Гледаха над 30 минути", value: data.funnel.watched30 },
+              ]}
+            />
+          </Panel>
+          <Panel emoji="🏆" title="Най-гледани заглавия" explain="Колко пъти е пуснато всяко заглавие. Натисни името, за да отвориш страницата му. Задръж мишката — колко са гледали над 10 и 30 минути.">
+            <BarList
+              limit={10}
+              empty="Още никой не е пуснал нищо."
+              items={data.titles.map((title) => ({
+                name: `${title.kind === "tv" ? "📺" : "🎞️"} ${title.title}`,
+                value: title.plays,
+                hint: `${title.kind === "tv" ? "Сериал" : "Филм"} · ${title.watched10} гледали 10+ мин · ${title.watched30} гледали 30+ мин${title.bgAudio ? ` · ${title.bgAudio} с БГ аудио` : ""}`,
+                href: titleHref(title.kind, title.tmdbId, title.title) ?? undefined,
+              }))}
+            />
+          </Panel>
+        </div>
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Panel emoji="⏳" title="Колко дълго гледат" explain="Всяко посещение е сложено в една от групите. Например „Пуснаха, но под 10 минути“ = натиснали Play, но са спрели бързо.">
+            <BarList items={data.watchTime} total={t.sessions} limit={5} />
+          </Panel>
+          <Panel emoji="🎭" title="Филми или сериали" explain="Какво пускат повече. „С БГ аудио“ = пуснали версия с български дублаж.">
+            {data.mix.plays ? (
+              <BarList
+                total={data.mix.plays}
+                items={[
+                  { name: "🎞️ Филми", value: data.mix.movies },
+                  { name: "📺 Сериали", value: data.mix.series },
+                  { name: "🇧🇬 С БГ аудио (от всички)", value: data.mix.bgAudio },
+                ]}
+              />
+            ) : (
+              <p className="py-6 text-center text-sm text-foreground/45">Няма пускания още.</p>
+            )}
+          </Panel>
+        </div>
+      </Section>
+
+      {/* 3 */}
+      <Section n={3} emoji="▶️" title="Плейъри" lead="Кой плейър работи добре и кой не.">
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Panel emoji="📺" title="Кой плейър колко добре работи" explain="Колкото по-дълга е зелената лента, толкова повече хора остават да гледат с този плейър. Ако е къса — плейърът често не тръгва или е лош.">
+            {data.players.length ? (
+              <ul className="space-y-4">
+                {data.players.map((player) => {
+                  const rate = player.plays ? player.watched10 / player.plays : 0;
+                  const tone = player.plays < 3 ? "text-foreground/50" : rate >= 0.3 ? "text-emerald-300" : rate >= 0.1 ? "text-amber-300" : "text-rose-300";
+                  const word = player.plays < 3 ? "малко данни" : rate >= 0.3 ? "✅ добре" : rate >= 0.1 ? "👀 средно" : "⚠️ слабо";
+                  return (
+                    <li key={player.id}>
+                      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                        <span className="font-semibold text-foreground">
+                          {player.name} <span className={`ml-1 text-xs font-medium ${tone}`}>{word}</span>
+                        </span>
+                        <span className="text-foreground/65 tabular-nums">
+                          пуснат {plural(player.plays, "път", "пъти")} · {player.watched10} гледали 10+ мин
+                        </span>
+                      </div>
+                      <div className="h-3 overflow-hidden rounded-full bg-white/[0.07]">
+                        <div className={`h-full rounded-full ${rate >= 0.3 ? "bg-emerald-400" : rate >= 0.1 ? "bg-amber-400" : "bg-rose-400"}`} style={{ width: `${Math.max(player.plays ? 2 : 0, rate * 100)}%` }} />
+                      </div>
+                      <p className="mt-0.5 text-xs text-foreground/50">{pct(rate)} от пусканията стигат до 10 минути</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="py-6 text-center text-sm text-foreground/45">Няма пускания още.</p>
+            )}
+          </Panel>
+          <Panel emoji="🔀" title="Смени на плейър" explain="„EmbedMaster → CineSrc“ = човекът е бил на EmbedMaster и е минал на CineSrc. Ако от един плейър често бягат — той има проблем.">
+            <BarList items={data.switches.map((s) => ({ name: `${s.from}  →  ${s.to}`, value: s.count, hint: s.auto ? `${s.auto} от тях сменени автоматично от сайта` : undefined }))} empty="Никой не е сменял плейър." />
+          </Panel>
+        </div>
+      </Section>
+
+      {/* 4 */}
+      <Section n={4} emoji="🔍" title="Какво търсят">
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Panel emoji="🔎" title="Най-честите търсения" explain="Какво пишат хората в търсачката. Задръж мишката — колко от тях после са пуснали нещо.">
+            <BarList items={data.searches.top.map((s) => ({ name: s.query, value: s.count, hint: `търсено в ${s.type} · ${s.withPlay} от ${s.count} пъти после пуснаха нещо` }))} empty="Никой не е търсил." />
+          </Panel>
+          <Panel emoji="🤷" title="Търсят, но не пускат нищо" explain="След тези търсения човекът не е пуснал нищо. Най-вероятно нямаме това заглавие — добри идеи за добавяне.">
+            {data.searches.missing.length ? (
+              <ul className="divide-y divide-white/5">
+                {data.searches.missing.slice(0, 15).map((s) => (
+                  <li key={s.query} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <span className="min-w-0 truncate font-medium text-foreground/90">„{s.query}“</span>
+                    <span className="shrink-0 text-xs text-foreground/55 tabular-nums">
+                      {plural(s.count, "път", "пъти")} · {ago(s.last)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-6 text-center text-sm text-foreground/45">✅ Всички търсения завършват с пускане.</p>
+            )}
+          </Panel>
+        </div>
+      </Section>
+
+      {/* 5 */}
+      <Section n={5} emoji="🌍" title="Кои са и откъде идват" lead="Процентът до всяко число е част от всички посещения.">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          <Panel emoji="🧭" title="Откъде идват" explain="„Директно“ = написали адреса сами или от отметка. Google = от търсене в Google.">
+            <BarList items={data.sources} total={t.sessions} />
+          </Panel>
+          <Panel emoji="📱" title="С какво влизат" explain="Телефон, компютър или таблет.">
+            <BarList items={data.devices} total={t.sessions} />
+            <p className="mt-4 mb-2 text-xs font-semibold text-foreground/55">Браузър</p>
+            <BarList items={data.browsers} total={t.sessions} limit={5} />
+          </Panel>
+          <Panel emoji="🗣️" title="Какъв език говорят" explain="Езикът, на който е настроен браузърът им.">
+            <BarList items={data.languages} total={t.sessions} />
+            <p className="mt-4 mb-2 text-xs font-semibold text-foreground/55">Операционна система</p>
+            <BarList items={data.os} total={t.sessions} limit={5} />
+          </Panel>
+          <Panel emoji="🗺️" title="От коя държава" explain="Ако е празно: в PostHog е включено „Discard client IP data“ и държавата не се пази.">
+            <BarList items={data.countries.filter((c) => c.name !== "Неизвестно")} total={t.sessions} empty="Няма данни за държави (IP адресите не се пазят)." />
+          </Panel>
+        </div>
+      </Section>
+
+      {/* 6 */}
+      <Section n={6} emoji="🧭" title="Как се движат по сайта">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <Panel emoji="🚪" title="Къде влизат" explain="Първата страница, която виждат. Обикновено идват директно на филм от Google.">
+            <BarList items={data.landing} total={t.sessions} />
+          </Panel>
+          <Panel emoji="👋" title="Къде си тръгват" explain="Последната страница преди да затворят сайта. Нормално е да е страница на филм (там гледат).">
+            <BarList items={data.exits} total={t.sessions} />
+          </Panel>
+          <Panel emoji="👆" title="Най-натискани бутони" explain="Върху кой текст кликат най-много и на коя страница.">
+            <BarList items={data.clicks.map((c) => ({ name: c.text, value: c.count, hint: c.page }))} empty="Няма кликове още." />
+          </Panel>
+        </div>
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Panel emoji="📄" title="Видове страници" explain="„Скрол“ = докъде надолу стигат средно (100% = до дъното). „Време“ = колко стоят на страницата средно.">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-foreground/45">
-                    <th className="pb-2 font-medium">Страница</th>
-                    <th className="pb-2 font-medium" title="Largest Contentful Paint — кога се вижда основното съдържание">
-                      Зареждане (LCP)
-                    </th>
-                    <th className="pb-2 font-medium" title="Interaction to Next Paint — колко бързо реагира на клик">
-                      Реакция (INP)
-                    </th>
-                    <th className="pb-2 font-medium" title="Cumulative Layout Shift — колко подскача съдържанието">
-                      Подскачане (CLS)
-                    </th>
-                    <th className="pb-2 text-right font-medium">Мерения</th>
+                  <tr className="text-left text-xs text-foreground/50">
+                    <th className="pb-2 font-semibold">Страница</th>
+                    <th className="pb-2 text-right font-semibold">Отворена</th>
+                    <th className="pb-2 text-right font-semibold">Скрол</th>
+                    <th className="pb-2 text-right font-semibold">Време</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
-                  {data.vitals.map((v) => (
-                    <tr key={v.page}>
-                      <td className="py-2 pr-3 text-foreground/90">{v.page}</td>
-                      <td className="py-2 pr-3">
-                        <StatusValue value={v.lcp == null ? "" : (v.lcp / 1000).toFixed(1)} unit=" s" status={vital(v.lcp, 2500, 4000)} />
-                      </td>
-                      <td className="py-2 pr-3">
-                        <StatusValue value={v.inp == null ? "" : fmt(v.inp)} unit=" ms" status={vital(v.inp, 200, 500)} />
-                      </td>
-                      <td className="py-2 pr-3">
-                        <StatusValue value={v.cls == null ? "" : v.cls.toFixed(2)} status={vital(v.cls, 0.1, 0.25)} />
-                      </td>
-                      <td className="py-2 text-right text-foreground/60 tabular-nums">{fmt(v.samples)}</td>
+                  {data.pages.map((page) => (
+                    <tr key={page.name}>
+                      <td className="py-2.5 text-foreground/90">{page.name}</td>
+                      <td className="py-2.5 text-right tabular-nums">{plural(page.views, "път", "пъти")}</td>
+                      <td className="py-2.5 text-right tabular-nums text-foreground/70">{page.scroll == null ? "—" : pct(page.scroll)}</td>
+                      <td className="py-2.5 text-right tabular-nums text-foreground/70">{page.seconds == null ? "—" : duration(page.seconds)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          ) : (
-            <p className="py-6 text-center text-sm text-foreground/45">Няма мерения още.</p>
-          )}
-        </Card>
-        <Card title="Кликове без резултат" icon={AlertTriangle} hint="Ядосани кликове (много бързо на едно място) и кликове, след които нищо не става">
-          {data.frustration.length ? (
+          </Panel>
+          <Panel emoji="⭐" title="Най-отваряни страници" explain="Точните страници, които се отварят най-много. Натисни, за да я отвориш.">
+            <BarList limit={10} items={data.topPages.map((page) => ({ name: page.name, value: page.views, href: page.path, hint: page.scroll == null ? undefined : `скролват средно до ${pct(page.scroll)}` }))} />
+          </Panel>
+        </div>
+      </Section>
+
+      {/* 7 */}
+      <Section n={7} emoji="🛠️" title="Проблеми" lead="Неща, които дразнят хората и трябва да се оправят.">
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Panel emoji="⚡" title="Колко бърз е сайтът при хората" explain="Измерено на телефоните и компютрите на посетителите. ✓ зелено = добре, ! жълто = може по-добре, ✕ червено = лошо. Числата са за по-бавните 25% от посещенията.">
+            {data.vitals.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-foreground/50">
+                      <th className="pb-2 pr-3 font-semibold">Страница</th>
+                      <th className="pb-2 pr-3 font-semibold">Показва се за</th>
+                      <th className="pb-2 pr-3 font-semibold">Реагира на клик за</th>
+                      <th className="pb-2 pr-3 font-semibold">Подскача ли</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {data.vitals.map((v) => (
+                      <tr key={v.page}>
+                        <td className="py-2.5 pr-3 text-foreground/90">
+                          {v.page}
+                          <span className="block text-[11px] text-foreground/40">{plural(v.samples, "мерене", "мерения")}</span>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <StatusValue value={v.lcp == null ? "" : (v.lcp / 1000).toFixed(1)} unit=" сек" status={vital(v.lcp, 2500, 4000)} />
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <StatusValue value={v.inp == null ? "" : fmt(v.inp)} unit=" мс" status={vital(v.inp, 200, 500)} />
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <StatusValue value={v.cls == null ? "" : vital(v.cls, 0.1, 0.25) === "good" ? "не" : vital(v.cls, 0.1, 0.25) === "ok" ? "малко" : "много"} status={vital(v.cls, 0.1, 0.25)} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-3 text-xs text-foreground/45">„Показва се за“ — до 2,5 сек е добре. „Реагира на клик“ — до 0,2 сек е добре. „Подскача“ — дали нещата се местят, докато страницата се зарежда.</p>
+              </div>
+            ) : (
+              <p className="py-6 text-center text-sm text-foreground/45">Няма мерения още.</p>
+            )}
+          </Panel>
+          <Panel emoji="😤" title="Кликове, след които нищо не става" explain="„Ядосан клик“ = някой е натиснал много пъти бързо на едно място (нещо не реагира). „Клик без ефект“ = натиснал е, но нищо не се е случило.">
+            {data.frustration.length ? (
+              <ul className="divide-y divide-white/5">
+                {data.frustration.slice(0, 15).map((f, i) => (
+                  <li key={i} className="flex items-start justify-between gap-3 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <p className="text-foreground/90">
+                        <span className={f.kind === "Ядосан клик" ? "font-semibold text-rose-300" : "font-semibold text-amber-300"}>{f.kind === "Ядосан клик" ? "😡 Ядосан клик" : "🫥 " + f.kind}</span>
+                        {f.element && <span className="text-foreground/75"> върху „{f.element.slice(0, 60)}“</span>}
+                      </p>
+                      <a href={f.path} className="block truncate text-xs text-foreground/50 hover:underline">
+                        на: {f.page}
+                      </a>
+                    </div>
+                    <span className="shrink-0 text-xs text-foreground/55 tabular-nums">
+                      {plural(f.count, "път", "пъти")} · {ago(f.last)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-6 text-center text-sm text-foreground/45">✅ Няма такива кликове.</p>
+            )}
+          </Panel>
+        </div>
+      </Section>
+
+      {/* 8 */}
+      <Section n={8} emoji="💬" title="Какво искат">
+        <div className="grid gap-6 xl:grid-cols-3">
+          <Panel emoji="🤖" title="Въпроси към AI асистента" explain="Какво са питали асистента — показва какво търсят и не намират сами.">
+            {data.assistant.length ? (
+              <ul className="max-h-96 divide-y divide-white/5 overflow-y-auto pr-1">
+                {data.assistant.map((a, i) => (
+                  <li key={i} className="py-2.5 text-sm">
+                    <p className="text-foreground/90">„{a.message}“</p>
+                    <p className="mt-0.5 text-xs text-foreground/50">{ago(a.at)}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-6 text-center text-sm text-foreground/45">Никой не е питал асистента.</p>
+            )}
+          </Panel>
+          <Panel emoji="🙋" title="Поръчки" explain="Когато някой натисне „Поръчай“ (иска заглавие, което нямаме) или „Добави субтитри“.">
+            {data.requests.length ? (
+              <ul className="max-h-96 divide-y divide-white/5 overflow-y-auto pr-1">
+                {data.requests.map((r, i) => (
+                  <li key={i} className="flex items-start justify-between gap-3 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-medium text-foreground/90">
+                        {r.what === "Заглавие" ? "🎬 Поръча заглавие" : "💬 Поръча субтитри"}
+                        {r.ok === false && <span className="ml-2 text-xs text-rose-300">⚠️ не мина</span>}
+                      </p>
+                      <p className="truncate text-xs text-foreground/50">от: {r.page}</p>
+                    </div>
+                    <span className="shrink-0 text-xs text-foreground/50">{ago(r.at)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-6 text-center text-sm text-foreground/45">Няма поръчки.</p>
+            )}
+          </Panel>
+          <Panel emoji="🎛️" title="Филтри в каталога" explain="Какви филтри слагат на страниците „Филми“ и „Сериали“ (жанр, година, подредба).">
+            <BarList items={data.filters} empty="Никой не е филтрирал." />
+            {data.otherActions.length > 0 && (
+              <>
+                <p className="mt-4 mb-2 text-xs font-semibold text-foreground/55">Други действия</p>
+                <BarList items={data.otherActions} />
+              </>
+            )}
+          </Panel>
+        </div>
+      </Section>
+
+      {/* 9 */}
+      <Section n={9} emoji="🕒" title="Посещения едно по едно" lead="Всеки ред е едно посещение. Не знаем кой е човекът — само какво е правил.">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <Panel emoji="🧾" title="Последни посещения" explain={`Най-новите са най-горе.${data.replays ? ` „🎥 запис“ = има видео запис на посещението в PostHog.` : ""}`}>
             <ul className="divide-y divide-white/5">
-              {data.frustration.slice(0, 15).map((f, i) => (
-                <li key={i} className="flex items-start justify-between gap-3 py-2 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate text-foreground/90">
-                      <span className={f.kind === "Ядосан клик" ? "text-rose-300" : "text-amber-300"}>{f.kind}</span>
-                      {f.element && <span className="text-foreground/70"> върху „{f.element.slice(0, 60)}“</span>}
-                    </p>
-                    <a href={f.path} className="block truncate text-xs text-foreground/45 hover:underline">
-                      {f.page}
-                    </a>
-                  </div>
-                  <span className="shrink-0 text-xs text-foreground/50 tabular-nums">
-                    {f.count}× · {ago(f.last)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="py-6 text-center text-sm text-foreground/45">Няма проблемни кликове 👌</p>
-          )}
-        </Card>
-      </div>
-
-      {/* Actions */}
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card title="Въпроси към AI асистента" icon={Bot}>
-          {data.assistant.length ? (
-            <ul className="max-h-96 divide-y divide-white/5 overflow-y-auto pr-1">
-              {data.assistant.map((a, i) => (
-                <li key={i} className="py-2 text-sm">
-                  <p className="text-foreground/90">„{a.message}“</p>
-                  <p className="mt-0.5 text-xs text-foreground/45">{ago(a.at)}</p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="py-6 text-center text-sm text-foreground/45">Никой не е питал асистента.</p>
-          )}
-        </Card>
-        <Card title="Поръчки" icon={Sparkles} hint="„Поръчай“ заглавие и „Добави субтитри“">
-          {data.requests.length ? (
-            <ul className="max-h-96 divide-y divide-white/5 overflow-y-auto pr-1">
-              {data.requests.map((r, i) => (
-                <li key={i} className="flex items-start justify-between gap-3 py-2 text-sm">
-                  <div className="min-w-0">
-                    <p className="text-foreground/90">
-                      {r.what}
-                      {r.ok === false && <span className="ml-2 text-xs text-rose-300">неуспешно</span>}
-                    </p>
-                    <p className="truncate text-xs text-foreground/45">{r.page}</p>
-                  </div>
-                  <span className="shrink-0 text-xs text-foreground/45">{ago(r.at)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="py-6 text-center text-sm text-foreground/45">Няма поръчки.</p>
-          )}
-        </Card>
-        <Card title="Филтри в каталога" icon={MousePointerClick}>
-          <BarList items={data.filters} empty="Никой не е филтрирал." />
-          {data.otherActions.length > 0 && (
-            <div className="mt-4 border-t border-white/5 pt-3">
-              <p className="mb-2 text-xs text-foreground/45">Други действия</p>
-              <BarList items={data.otherActions} />
-            </div>
-          )}
-        </Card>
-      </div>
-
-      {/* Sessions + feed */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Card title="Последни посещения" icon={Users} hint={`Всяко посещение поотделно (анонимно)${data.replays ? ` · ${data.replays} със запис` : ""}`}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-foreground/45">
-                  <th className="pb-2 font-medium">Кога</th>
-                  <th className="pb-2 font-medium">Откъде · устройство</th>
-                  <th className="pb-2 font-medium">Влезе в</th>
-                  <th className="pb-2 text-right font-medium">Стр.</th>
-                  <th className="pb-2 pl-3 font-medium">Пусна</th>
-                  <th className="pb-2 text-right font-medium">Време</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {data.sessions.map((s) => (
-                  <tr key={s.id} className="align-top">
-                    <td className="py-2 pr-3 whitespace-nowrap text-foreground/70" title={dateTime(s.start)}>
-                      {ago(s.start)}
-                    </td>
-                    <td className="py-2 pr-3 text-foreground/80">
-                      {s.source}
-                      <span className="block text-xs text-foreground/45">
-                        {[s.device, s.browser, s.os].filter(Boolean).join(" · ")}
-                        {s.country && ` · ${s.country}`}
+              {data.sessions.map((s) => (
+                <li key={s.id} className="py-3 text-sm">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <p className="font-medium text-foreground/90">
+                      {s.device === "Телефон" ? "📱" : s.device === "Таблет" ? "📱" : "💻"} {s.device || "Устройство"}
+                      <span className="font-normal text-foreground/55">
+                        {" "}
+                        · дойде от {s.source}
+                        {s.country ? ` · ${s.country}` : ""}
                       </span>
-                    </td>
-                    <td className="max-w-48 truncate py-2 pr-3 text-foreground/80">{s.entry}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{s.pages}</td>
-                    <td className="max-w-48 py-2 pr-3 pl-3 text-foreground/80">
-                      {s.firstPlay ? (
-                        <span className="block truncate">
-                          ▶ {s.firstPlay}
-                          {s.plays > 1 && <span className="text-xs text-foreground/45"> +{s.plays - 1}</span>}
-                        </span>
-                      ) : (
-                        <span className="text-foreground/35">—</span>
-                      )}
-                      {s.watched10 > 0 && <span className="text-xs text-emerald-300">гледа 10+ мин</span>}
-                    </td>
-                    <td className="py-2 text-right whitespace-nowrap tabular-nums text-foreground/70">
-                      {duration(s.seconds)}
+                    </p>
+                    <span className="text-xs text-foreground/50" title={dateTime(s.start)}>
+                      {ago(s.start)} · стоя {duration(s.seconds)}
                       {s.replay && (
-                        <a href={`${POSTHOG}/replay/${s.id}`} target="_blank" rel="noreferrer" className="ml-2 text-xs text-violet-300 hover:underline">
-                          запис
+                        <a href={`${POSTHOG}/replay/${s.id}`} target="_blank" rel="noreferrer" className="ml-2 text-violet-300 hover:underline">
+                          🎥 запис
                         </a>
                       )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-foreground/70">
+                    Влезе в <b className="font-medium text-foreground/85">{s.entry}</b>, отвори {plural(s.pages, "страница", "страници")}
+                    {s.firstPlay ? (
+                      <>
+                        {" "}
+                        и пусна <b className="font-medium text-foreground/85">„{s.firstPlay}“</b>
+                        {s.plays > 1 ? ` (+ още ${s.plays - 1})` : ""}
+                        {s.watched10 > 0 && <span className="text-emerald-300"> — гледа над 10 мин ✅</span>}
+                      </>
+                    ) : (
+                      <span className="text-foreground/45"> и не пусна нищо</span>
+                    )}
+                    .
+                  </p>
+                </li>
+              ))}
+            </ul>
             {!data.sessions.length && <p className="py-6 text-center text-sm text-foreground/45">Няма посещения в този период.</p>}
-          </div>
-        </Card>
-        <Card title="На живо" icon={Activity} hint="Последните действия на сайта (2 дни)">
-          <ul className="max-h-[40rem] space-y-0.5 overflow-y-auto pr-1">
-            {data.feed.map((event, i) => (
-              <li key={i} className="flex items-start gap-2.5 rounded-lg px-1.5 py-1.5 text-sm hover:bg-white/[0.03]">
-                <span
-                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                    event.kind === "play" ? "bg-violet-400" : event.kind === "search" ? "bg-sky-400" : event.kind === "problem" ? "bg-rose-400" : event.kind === "action" ? "bg-amber-300" : "bg-white/25"
-                  }`}
-                  aria-hidden
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="leading-snug text-foreground/85">
-                    <span className="text-foreground/45">Посетител #{event.sid.slice(-4)}</span> {event.text}
-                  </p>
-                  <p className="text-xs text-foreground/40">
-                    {ago(event.at)}
-                    {event.device && ` · ${event.device}`}
-                  </p>
+          </Panel>
+          <Panel emoji="📡" title="Какво се случва (последните 2 дни)" explain="Всяко действие на сайта едно след друго. „Посетител #ab12“ е едно и също посещение. 🟣 гледане · 🔵 търсене · 🟡 действие · 🔴 проблем.">
+            <div className="max-h-[48rem] space-y-4 overflow-y-auto pr-1">
+              {byDay(data.feed, (e) => e.at).map((group) => (
+                <div key={group.day}>
+                  <p className="sticky top-0 z-[1] bg-neutral-950/90 py-1 text-xs font-bold tracking-wide text-foreground/55 uppercase backdrop-blur">{group.day}</p>
+                  <ul className="space-y-0.5">
+                    {group.items.map((event, i) => (
+                      <li key={i} className="flex items-start gap-2.5 rounded-lg px-1.5 py-1.5 text-sm hover:bg-white/[0.03]">
+                        <span className="mt-0.5 shrink-0" aria-hidden>
+                          {event.kind === "play" ? "🟣" : event.kind === "search" ? "🔵" : event.kind === "problem" ? "🔴" : event.kind === "action" ? "🟡" : "⚪"}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="leading-snug text-foreground/85">
+                            <span className="text-foreground/50">Посетител #{event.sid.slice(-4)}</span> {event.text}
+                          </p>
+                          <p className="text-xs text-foreground/40">
+                            {new Date(event.at).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" })}
+                            {event.device && ` · ${event.device}`}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-foreground/40">
-            ● лилаво — гледане · ● синьо — търсене · ● жълто — действие · ● червено — проблем. Пълни записи:{" "}
-            <Link href={`${POSTHOG}/replay/home`} target="_blank" className="text-violet-300 hover:underline">
-              PostHog → Replay
-            </Link>
-          </p>
-        </Card>
-      </div>
+              ))}
+            </div>
+          </Panel>
+        </div>
+      </Section>
+
+      <p className="flex flex-wrap items-center gap-2 text-xs text-foreground/45">
+        Данните са от PostHog, обновени {ago(data.generatedAt)}. Пълните подробности и видео записите:{" "}
+        <a href={POSTHOG} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-violet-300 hover:underline">
+          отвори PostHog <ExternalLink size={11} />
+        </a>
+      </p>
     </div>
+  );
+}
+
+function LiveNow({ data }: { data: AnalyticsData }) {
+  const people = data.liveNow;
+  return (
+    <section className="rounded-2xl border border-emerald-300/20 bg-emerald-500/[0.07] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <p className="flex items-center gap-2.5 text-lg font-semibold text-emerald-100">
+          <span className="relative flex h-3 w-3">
+            {people.length > 0 && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />}
+            <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-400" />
+          </span>
+          {people.length === 0 ? "В момента няма никой на сайта" : people.length === 1 ? "1 човек е на сайта в момента" : `${people.length} души са на сайта в момента`}
+        </p>
+        <p className="text-sm text-foreground/60">{plural(data.live.lastHour, "посещение", "посещения")} през последния час</p>
+      </div>
+      {people.length > 0 && (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {people.map((p) => (
+            <li key={p.id} className="rounded-xl bg-black/20 px-3 py-2 text-sm text-foreground/85">
+              {p.device === "Телефон" ? "📱" : "💻"} разглежда <b className="font-medium">{p.page}</b>
+              <span className="block text-xs text-foreground/50">
+                тук е от {plural(p.minutes, "минута", "минути")} · дошъл от {p.source}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

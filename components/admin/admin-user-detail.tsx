@@ -6,7 +6,8 @@ import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Loader } from "@/components/ui/loader";
-import { AdminNav, FeedLine, PROVIDER, Tile, ago, dateTime, isSeriesType, number, poster, titleHref, type FeedEvent } from "@/components/admin/admin-shared";
+import { AdminNav, FeedLine, PROVIDER, ago, dateTime, isSeriesType, number, poster, titleHref, type FeedEvent } from "@/components/admin/admin-shared";
+import { BigStat, Summary, byDay, plural, type Tone } from "@/components/admin/admin-ui";
 
 type Item = { at: string; title: string; type?: string; tmdbId?: string; poster?: string; rating?: string; key?: string; seconds?: number; duration?: number; finished?: boolean };
 type Person = { clerkId: string; name: string; email: string; image?: string; since: string; way?: string };
@@ -75,16 +76,17 @@ export function AdminUserDetail({ id }: { id: string }) {
   const reactions = [...(d.comments.movies?.reactions ?? []).map((r) => ({ ...r, kind: "movie" })), ...(d.comments.series?.reactions ?? []).map((r) => ({ ...r, kind: "series" }))];
   const seen = Math.max(d.lastActivity ? Date.parse(d.lastActivity) : 0, d.clerk?.lastActiveAt ?? 0, d.clerk?.lastSignInAt ?? 0) || null;
 
-  const tabs: { value: Tab; label: string; count: number }[] = [
-    { value: "activity", label: "Активност", count: d.activity.length },
-    { value: "watched", label: "Гледани", count: d.progress.length },
-    { value: "viewed", label: "Отворени", count: d.viewed.length },
-    { value: "watchlist", label: "Запазени", count: d.watchlistItems.length },
-    { value: "liked", label: "Харесани", count: d.liked.length },
-    { value: "playlists", label: "Плейлисти", count: d.playlistsList.length },
-    { value: "friends", label: "Приятели", count: d.friendsList.length + d.requests.length },
-    { value: "comments", label: "Коментари", count: comments.length + reactions.length },
+  const tabs: { value: Tab; label: string; count: number; explain: string }[] = [
+    { value: "activity", label: "📡 Какво е правил", count: d.activity.length, explain: "Всичко, което е направил на сайта, най-новото най-горе." },
+    { value: "watched", label: "▶️ Гледал", count: d.progress.length, explain: "Пуснатите филми и епизоди. Лентата под картинката показва докъде е стигнал (зелено = изгледано докрай)." },
+    { value: "viewed", label: "👁 Отварял", count: d.viewed.length, explain: "Страници на филми и сериали, които е отварял (без значение дали е пуснал)." },
+    { value: "watchlist", label: "🔖 Запазил", count: d.watchlistItems.length, explain: "Неща, които е запазил, за да ги гледа по-късно." },
+    { value: "liked", label: "❤️ Харесал", count: d.liked.length, explain: "Заглавия, на които е натиснал сърчицето." },
+    { value: "playlists", label: "📂 Плейлисти", count: d.playlistsList.length, explain: "Списъците, които си е направил, и какво има в тях." },
+    { value: "friends", label: "👥 Приятели", count: d.friendsList.length + d.requests.length, explain: "Приятелите му и поканите, които чакат отговор." },
+    { value: "comments", label: "💬 Коментари", count: comments.length + reactions.length, explain: "Какво е писал под филми и сериали и кои чужди коментари е харесал / нехаресал." },
   ];
+  const current = tabs.find((x) => x.value === tab);
 
   return (
     <Shell>
@@ -101,21 +103,25 @@ export function AdminUserDetail({ id }: { id: string }) {
             {d.clerk?.providers.length ? ` · вход с ${d.clerk.providers.map((p) => PROVIDER[p] ?? p).join(", ")}` : ""}
             {d.subscription ? ` · ${d.subscription}` : ""}
           </p>
-          <p className="mt-0.5 text-xs text-foreground/45">
-            Регистриран {dateTime(d.createdAt)} · последно влизане {d.clerk?.lastSignInAt ? dateTime(d.clerk.lastSignInAt) : "—"} · последна активност {ago(seen)}
+          <p className="mt-1 text-sm text-foreground/60">
+            📅 Регистриран {dateTime(d.createdAt)} · 🔑 последно влизане {d.clerk?.lastSignInAt ? dateTime(d.clerk.lastSignInAt) : "—"} · 🕒 последно действие {ago(seen)}
           </p>
           <p className="mt-0.5 font-mono text-[0.6875rem] text-foreground/30">{d.clerkId}</p>
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-        <Tile label="Отворени" value={number(d.views)} />
-        <Tile label="Пуснати" value={number(d.plays)} hint={`${number(d.finished)} докрай`} accent />
-        <Tile label="Запазени" value={number(d.watchlist)} />
-        <Tile label="Харесани" value={number(d.likes)} />
-        <Tile label="Плейлисти" value={number(d.playlists)} />
-        <Tile label="Приятели" value={number(d.friends)} />
-        <Tile label="Коментари" value={number(comments.length)} hint={`${number(reactions.length)} реакции`} />
+      <div className="mt-6">
+        <Summary title={`Накратко за ${d.name || "този човек"}`} items={personSummary(d, seen, comments.length)} />
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+        <BigStat emoji="▶️" label="Пуснал" value={number(d.plays)} explain={`${number(d.finished)} изгледани докрай`} accent />
+        <BigStat emoji="👁" label="Отварял" value={number(d.views)} explain="страници на филми/сериали" />
+        <BigStat emoji="🔖" label="Запазил" value={number(d.watchlist)} explain="за гледане по-късно" />
+        <BigStat emoji="❤️" label="Харесал" value={number(d.likes)} />
+        <BigStat emoji="📂" label="Плейлисти" value={number(d.playlists)} />
+        <BigStat emoji="👥" label="Приятели" value={number(d.friends)} />
+        <BigStat emoji="💬" label="Коментари" value={number(comments.length)} explain={`+ ${number(reactions.length)} реакции на чужди`} />
       </div>
 
       <div className="mt-8 flex flex-wrap gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
@@ -124,7 +130,7 @@ export function AdminUserDetail({ id }: { id: string }) {
             key={t.value}
             type="button"
             onClick={() => setTab(t.value)}
-            className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${tab === t.value ? "bg-white text-neutral-900" : "text-foreground/65 hover:text-foreground"}`}
+            className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tab === t.value ? "bg-white text-neutral-900" : "text-foreground/70 hover:text-foreground"}`}
           >
             {t.label} <span className={tab === t.value ? "text-neutral-500" : "text-foreground/40"}>{t.count}</span>
           </button>
@@ -132,14 +138,24 @@ export function AdminUserDetail({ id }: { id: string }) {
       </div>
 
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
-        {tab === "activity" && (
-          <ul className="divide-y divide-white/5">
-            {d.activity.map((event, index) => (
-              <FeedLine key={`${event.at}-${index}`} event={event} showUser={false} />
-            ))}
-            {d.activity.length === 0 && <Empty />}
-          </ul>
-        )}
+        {current && <p className="mb-4 rounded-lg bg-white/[0.04] px-3 py-2 text-[0.8125rem] text-foreground/65">💡 {current.explain}</p>}
+        {tab === "activity" &&
+          (d.activity.length === 0 ? (
+            <Empty />
+          ) : (
+            <div className="space-y-4">
+              {byDay(d.activity, (event) => event.at).map((group) => (
+                <div key={group.day}>
+                  <p className="py-1 text-xs font-bold tracking-wide text-foreground/55 uppercase">{group.day}</p>
+                  <ul className="divide-y divide-white/5">
+                    {group.items.map((event, index) => (
+                      <FeedLine key={`${event.at}-${index}`} event={event} showUser={false} />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ))}
         {tab === "watched" && <ItemGrid items={d.progress} progress />}
         {tab === "viewed" && <ItemGrid items={d.viewed} />}
         {tab === "watchlist" && <ItemGrid items={d.watchlistItems} />}
@@ -311,4 +327,24 @@ function PeopleList({ title, people }: { title: string; people: Person[] }) {
       )}
     </div>
   );
+}
+
+function personSummary(d: Detail, seen: number | null, commentCount: number) {
+  const name = d.name || "Човекът";
+  const items: { tone: Tone; text: React.ReactNode }[] = [];
+  const how = d.clerk?.providers.length ? ` с ${d.clerk.providers.map((p) => PROVIDER[p] ?? p).join(" и ")}` : "";
+  items.push({ tone: "info", text: <>{name} се регистрира <b>{ago(d.createdAt)}</b>{how}.</> });
+  if (d.watchingNow) items.push({ tone: "good", text: <>В момента гледа <b>„{d.watchingNow}“</b>.</> });
+  else if (seen) {
+    const days = (Date.now() - seen) / 86_400_000;
+    items.push({ tone: days < 7 ? "good" : days < 30 ? "warn" : "bad", text: <>За последно е бил тук <b>{ago(seen)}</b>{days >= 30 ? " — отдавна не е идвал." : "."}</> });
+  }
+  if (d.plays) items.push({ tone: "good", text: <>Пуснал е <b>{plural(d.plays, "заглавие", "заглавия")}</b>{d.finished ? <>, от тях <b>{d.finished}</b> е изгледал докрай</> : ", но нищо не е изгледал докрай"}.</> });
+  else items.push({ tone: "warn", text: <>Още не е пуснал нищо да гледа.</> });
+  const last = d.progress[0];
+  if (last) items.push({ tone: "info", text: <>Последно гледа <b>„{last.title}“</b> ({ago(last.at)}).</> });
+  const extras = [d.watchlist ? plural(d.watchlist, "запазено", "запазени") : "", d.likes ? plural(d.likes, "харесано", "харесани") : "", d.friends ? plural(d.friends, "приятел", "приятели") : "", commentCount ? plural(commentCount, "коментар", "коментара") : ""].filter(Boolean);
+  if (extras.length) items.push({ tone: "info", text: <>Има {extras.join(", ")}.</> });
+  if (d.clerk?.banned) items.push({ tone: "bad", text: <>Профилът е <b>блокиран</b>.</> });
+  return items;
 }
