@@ -16,7 +16,10 @@
     "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsuYXVyb3JhZmxpeC5jbG91ZCQ",
     "NEXT_PUBLIC_CLERK_SIGN_IN_URL": "/sign-in",
     "NEXT_PUBLIC_CLERK_SIGN_UP_URL": "/sign-up",
-    "NEXT_PUBLIC_SITE_URL": "https://auroraflix.cloud"
+    "NEXT_PUBLIC_SITE_URL": "https://auroraflix.cloud",
+    // Zone for the edge-cache purge (app/api/internal/purge-cache); its token is
+    // the secret CF_CACHE_PURGE_TOKEN (Zone · Cache Purge, this zone only).
+    "CF_ZONE_ID": "00ba517a650034fe7b740a079abe1163"
   }
   // CLERK_SECRET_KEY is NOT here on purpose — it's a secret, set it with:
   //   npx wrangler secret put CLERK_SECRET_KEY

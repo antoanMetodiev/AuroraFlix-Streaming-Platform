@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { FRESH_CATALOG_COOKIE } from "@/lib/fresh-catalog";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { edgeCache, isCacheableBody } from "@/lib/edge-cache";
+import { cacheTagHeader, cacheTags } from "@/lib/cache-tags";
 
 /**
  * Asks for the visitor's language (?lang=bg — see getRequestLocale):
@@ -116,7 +117,12 @@ async function getJson<T>(
         .put(
           url,
           new Response(JSON.stringify(data), {
-            headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${cacheTtl}` },
+            headers: {
+              "Content-Type": "application/json",
+              "Cache-Control": `public, max-age=${cacheTtl}`,
+              // Purged by the catalog services when this data changes (lib/cache-tags.ts).
+              "Cache-Tag": cacheTagHeader(cacheTags(path, Object.fromEntries(Object.entries(params ?? {}).map(([k, v]) => [k, v === undefined ? undefined : String(v)])))),
+            },
           })
         )
         .catch(() => {});

@@ -3,6 +3,7 @@ import { API_BASE_URL } from "@/lib/config";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { FRESH_CATALOG_COOKIE } from "@/lib/fresh-catalog";
 import { edgeCache, isCacheableBody } from "@/lib/edge-cache";
+import { cacheTagHeader, cacheTags } from "@/lib/cache-tags";
 
 /**
  * Public catalog reads that are the same for every visitor (in one language)
@@ -43,7 +44,7 @@ async function proxy(request: NextRequest, path: string[]) {
   // Whoever just ordered a title reads past the cache (lib/fresh-catalog.ts).
   if (cache && !request.cookies.has(FRESH_CATALOG_COOKIE)) {
     const hit = await cache.match(targetUrl).catch(() => undefined);
-    if (hit) return new NextResponse(hit.body, { status: 200, headers: { "Content-Type": hit.headers.get("content-type") ?? "application/json" } });
+    if (hit) return new NextResponse(hit.body, { status: 200, headers: { "Content-Type": hit.headers.get("content-type") ?? "application/json", "X-Edge-Cache": "HIT" } });
   }
 
   const init: RequestInit = { method: request.method };
@@ -57,12 +58,22 @@ async function proxy(request: NextRequest, path: string[]) {
     const body = await response.text();
     if (cache && response.ok && isCacheableBody(parseJson(body))) {
       await cache
-        .put(targetUrl, new Response(body, { headers: { "Content-Type": response.headers.get("content-type") ?? "application/json", "Cache-Control": `public, max-age=${ttl}` } }))
+        .put(
+          targetUrl,
+          new Response(body, {
+            headers: {
+              "Content-Type": response.headers.get("content-type") ?? "application/json",
+              "Cache-Control": `public, max-age=${ttl}`,
+              // Purged by the catalog services when this data changes (lib/cache-tags.ts).
+              "Cache-Tag": cacheTagHeader(cacheTags(joined, search)),
+            },
+          })
+        )
         .catch(() => {});
     }
     return new NextResponse(body, {
       status: response.status,
-      headers: { "Content-Type": response.headers.get("content-type") ?? "application/json" },
+      headers: { "Content-Type": response.headers.get("content-type") ?? "application/json", "X-Edge-Cache": cache ? (request.cookies.has(FRESH_CATALOG_COOKIE) ? "BYPASS" : "MISS") : "NONE" },
     });
   } catch {
     return NextResponse.json({ error: "Upstream request failed" }, { status: 502 });
