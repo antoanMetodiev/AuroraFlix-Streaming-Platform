@@ -1,5 +1,6 @@
 import { forbidden, isAdminRequest } from "@/lib/admin";
 import { getSessionAuth } from "@/lib/clerk-auth";
+import { purgeTitleDetails } from "@/lib/edge-cache";
 
 export const runtime = "nodejs";
 
@@ -50,6 +51,8 @@ export async function POST(request: Request) {
       console.error(`remove-title ${type} ${tmdbId}: ${response.status} ${text.slice(0, 200)}`);
       return Response.json({ error: "The catalog service refused the removal" }, { status: 502 });
     }
+    // Gone from the catalog — gone from the edge cache too (lib/edge-cache.ts).
+    await purgeTitleDetails(type, tmdbId);
     return new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   } catch (error) {
     console.error(`remove-title ${type} ${tmdbId} failed`, error);

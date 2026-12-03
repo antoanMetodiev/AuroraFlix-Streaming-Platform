@@ -12,6 +12,7 @@ import { FadeInImage } from "@/components/ui/fade-in-image";
 import { RatingRing } from "@/components/ui/rating-ring";
 import { consumePendingActor } from "@/lib/actor-session";
 import { getActorClient, getActorLatestWorksClient, requestMoreMoviesForActor } from "@/lib/api-public";
+import { markCatalogFresh } from "@/lib/fresh-catalog";
 import { tmdbImage } from "@/lib/tmdb";
 import { calculateAge, formatReleaseDate, releaseDateValue } from "@/lib/dates";
 import { useTranslation } from "@/lib/i18n/locale-context";
@@ -466,6 +467,8 @@ function RequestMoreButton({ actorName, actorImdbId }: { actorName: string; acto
   const handleClick = async () => {
     setIsRequesting(true);
     await requestMoreMoviesForActor(actorImdbId);
+    // Their next look at this actor reads past the edge cache (lib/edge-cache.ts).
+    markCatalogFresh();
     window.localStorage.setItem(COOLDOWN_KEY_PREFIX + actorImdbId, Date.now().toString());
     setRemainingMs(COOLDOWN_MS);
     setIsRequesting(false);

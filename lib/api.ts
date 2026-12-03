@@ -6,6 +6,7 @@ import { API_BASE_URL } from "@/lib/config";
 import { cookies } from "next/headers";
 import { FRESH_CATALOG_COOKIE } from "@/lib/fresh-catalog";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
+import { edgeCache, isCacheableBody } from "@/lib/edge-cache";
 
 /**
  * Asks for the visitor's language (?lang=bg — see getRequestLocale):
@@ -56,11 +57,6 @@ const ACTOR_CACHE_TTL_S = 60 * 60;
 /** The facts panel (budget, crew, social pages) — straight from TMDB, rarely changes. */
 const FACTS_CACHE_TTL_S = 24 * 60 * 60;
 
-/** The Worker's edge cache (Cloudflare Cache API); absent under `next dev`. */
-function edgeCache(): Cache | null {
-  const storage = (globalThis as { caches?: CacheStorage & { default?: Cache } }).caches;
-  return storage?.default ?? null;
-}
 
 /** Whether this visitor just ordered a title — see lib/fresh-catalog.ts. */
 async function wantsFreshCatalog(): Promise<boolean> {
@@ -73,12 +69,6 @@ async function wantsFreshCatalog(): Promise<boolean> {
 }
 
 /** An empty list is often a downstream hiccup, not real data — never worth caching. */
-function isEmptyList(data: unknown): boolean {
-  if (Array.isArray(data)) return data.length === 0;
-  const value = (data as { value?: unknown } | null)?.value;
-  return Array.isArray(value) && value.length === 0;
-}
-
 async function getJson<T>(
   path: string,
   params?: Record<string, string | number | undefined>,
@@ -119,7 +109,7 @@ async function getJson<T>(
     if (!response.ok) return null;
     const data = (await response.json()) as T;
 
-    if (cache && !isEmptyList(data)) {
+    if (cache && isCacheableBody(data)) {
       // A fresh Response, so none of the origin's own headers (no-store,
       // Set-Cookie) can keep it out of the cache.
       await cache

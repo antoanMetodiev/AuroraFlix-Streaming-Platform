@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
+import { markCatalogFresh } from "@/lib/fresh-catalog";
 import { useIsAdmin } from "@/lib/use-admin";
 
 /**
@@ -33,6 +34,8 @@ export function AdminTakedown({ type, tmdbId, title }: { type: "movie" | "series
       if (!response.ok) throw new Error(data?.error ?? `HTTP ${response.status}`);
       setMessage(`Премахнато (${data?.removed ?? 0} записа) и блокирано. Към началната страница…`);
       setStep("done");
+      // The admin's own next pages read past the edge cache (lib/edge-cache.ts).
+      markCatalogFresh();
       window.setTimeout(() => router.push("/"), 2500);
     } catch (error) {
       setMessage(`Неуспешно: ${(error as Error).message}`);

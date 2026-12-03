@@ -6,6 +6,7 @@ import { tmdbImage, getMovieSlug } from "@/lib/tmdb";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { RatingRing } from "@/components/ui/rating-ring";
 import { requestMoreMoviesForActor } from "@/lib/api-public";
+import { markCatalogFresh } from "@/lib/fresh-catalog";
 import { useHorizontalScroll } from "@/lib/use-horizontal-scroll";
 import { CarouselArrowButton } from "@/components/ui/carousel-arrow-button";
 import { Spinner } from "@/components/ui/loader";
@@ -89,6 +90,8 @@ export function WorkCarousel({
     if (!actorImdbId) return;
     setIsRequesting(true);
     await requestMoreMoviesForActor(actorImdbId);
+    // Their next look at this actor reads past the edge cache (lib/edge-cache.ts).
+    markCatalogFresh();
     window.localStorage.setItem(COOLDOWN_KEY_PREFIX + actorImdbId, Date.now().toString());
     setRemainingMs(COOLDOWN_MS);
     setIsRequesting(false);
