@@ -495,7 +495,7 @@ function Dashboard({ data, metric, setMetric }: { data: AnalyticsData; metric: "
                   <th className="pb-2 font-medium">Откъде · устройство</th>
                   <th className="pb-2 font-medium">Влезе в</th>
                   <th className="pb-2 text-right font-medium">Стр.</th>
-                  <th className="pb-2 font-medium">Пусна</th>
+                  <th className="pb-2 pl-3 font-medium">Пусна</th>
                   <th className="pb-2 text-right font-medium">Време</th>
                 </tr>
               </thead>
@@ -514,7 +514,7 @@ function Dashboard({ data, metric, setMetric }: { data: AnalyticsData; metric: "
                     </td>
                     <td className="max-w-48 truncate py-2 pr-3 text-foreground/80">{s.entry}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{s.pages}</td>
-                    <td className="max-w-48 py-2 pr-3 text-foreground/80">
+                    <td className="max-w-48 py-2 pr-3 pl-3 text-foreground/80">
                       {s.firstPlay ? (
                         <span className="block truncate">
                           ▶ {s.firstPlay}
