@@ -10,6 +10,7 @@ export function AdminNav() {
   const pathname = usePathname();
   const links = [
     { href: "/admin/users", label: "Потребители" },
+    { href: "/admin/analytics", label: "Аналитика" },
     { href: "/admin/actors", label: "Преводи" },
   ];
   return (
