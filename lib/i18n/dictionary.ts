@@ -221,6 +221,7 @@ export const dictionary = {
 
   "sections.trailer": { en: "Trailer", bg: "Трейлър" },
   "sections.topCast": { en: "Top Cast", bg: "Основен актьорски състав" },
+  "sections.images": { en: "Images", bg: "Изображения" },
   "sections.episodes": { en: "Episodes", bg: "Епизоди" },
   "sections.backdrops": { en: "Backdrops", bg: "Кадри" },
   "sections.posters": { en: "Posters", bg: "Постери" },
