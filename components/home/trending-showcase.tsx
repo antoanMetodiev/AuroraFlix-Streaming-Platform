@@ -14,6 +14,7 @@ import { tmdbImage } from "@/lib/tmdb";
 import { useInView } from "@/lib/use-in-view";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useTranslation } from "@/lib/i18n/locale-context";
+import { toPosterColumns } from "@/lib/poster-columns";
 
 export type TrendingShowcaseItem = {
   key: string;
@@ -122,29 +123,6 @@ function RankedList({ items }: { items: RankedItem[] }) {
  */
 const COLUMN_DURATIONS_S = [46, 54, 50];
 
-/**
- * Splits the titles round-robin into `count` columns (#1, #4, #7… in the
- * first), then repeats each column until it holds at least `minPerColumn`
- * cards, so even a short trending list fills the column's full height
- * before it loops.
- */
-function toColumns(
-  items: RankedItem[],
-  count: number,
-  minPerColumn: number,
-): RankedItem[][] {
-  const columns: RankedItem[][] = Array.from({ length: count }, () => []);
-  items.forEach((item, index) => columns[index % count].push(item));
-
-  return columns
-    .filter((column) => column.length > 0)
-    .map((column) => {
-      const filled = [...column];
-      while (filled.length < minPerColumn) filled.push(...column);
-      return filled;
-    });
-}
-
 function PosterCard({ item, hidden }: { item: RankedItem; hidden: boolean }) {
   const rating = Number(item.rating);
 
@@ -191,6 +169,9 @@ function PosterCard({ item, hidden }: { item: RankedItem; hidden: boolean }) {
  */
 function PosterColumns({ columns }: { columns: RankedItem[][] }) {
   const { ref, inView } = useInView<HTMLDivElement>();
+  // Only a title's first appearance across all columns is real; every
+  // repeat is decoration, hidden from screen readers and tab order.
+  const seen = new Set<string>();
 
   return (
     <div ref={ref} className="edge-fade-y group flex h-full gap-3 sm:gap-4">
@@ -208,16 +189,11 @@ function PosterColumns({ columns }: { columns: RankedItem[][] }) {
               } as CSSProperties
             }
           >
-            {[...column, ...column].map((item, index) => (
-              // Only a title's first appearance is real; every repeat (the
-              // fill-up and the whole second copy) is decoration, hidden from
-              // screen readers and tab order.
-              <PosterCard
-                key={`${item.key}-${index}`}
-                item={item}
-                hidden={column.indexOf(item) !== index}
-              />
-            ))}
+            {[...column, ...column].map((item, index) => {
+              const hidden = seen.has(item.key);
+              seen.add(item.key);
+              return <PosterCard key={`${item.key}-${index}`} item={item} hidden={hidden} />;
+            })}
           </ul>
         </div>
       ))}
@@ -290,7 +266,7 @@ function ShowcaseBlock({
               Only the one that fits is rendered, not both with one hidden. */}
           <PosterColumns
             key={isPhone ? "phone" : "wide"}
-            columns={toColumns(ranked, isPhone ? 2 : 3, 4)}
+            columns={toPosterColumns(ranked, isPhone ? 2 : 3, 4)}
           />
         </div>
       </div>
