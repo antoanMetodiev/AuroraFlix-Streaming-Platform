@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef } from "react";
-import { Clapperboard, Home, LibraryBig, ListVideo, PlusCircle, Tv } from "lucide-react";
+import { Clapperboard, Home, LibraryBig, ListVideo, Mail, PlusCircle, Tv } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 
@@ -18,6 +18,12 @@ export const NAV_LINKS = [
   { href: "/playlists", labelKey: "nav.playlists", icon: ListVideo },
   { href: "/order", labelKey: "nav.order", icon: PlusCircle },
 ] as const satisfies { href: string; labelKey: TranslationKey; icon: unknown }[];
+
+/** Write to the creator (/contact). In the desktop row; on phones the bottom
+ *  bar is full, so it sits at the top of the menu sheet (navigation.tsx). */
+export const CONTACT_LINK = { href: "/contact", labelKey: "nav.contact", icon: Mail } as const satisfies { href: string; labelKey: TranslationKey; icon: unknown };
+
+const DESKTOP_LINKS = [...NAV_LINKS, CONTACT_LINK];
 
 export function isLinkActive(pathname: string | null, href: string) {
   return href === "/" ? pathname === "/" : (pathname?.startsWith(href) ?? false);
@@ -41,7 +47,7 @@ export function NavLinks() {
   const hoverPillRef = useRef<HTMLSpanElement>(null);
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
 
-  const activeIndex = NAV_LINKS.findIndex(({ href }) => isLinkActive(pathname, href));
+  const activeIndex = DESKTOP_LINKS.findIndex(({ href }) => isLinkActive(pathname, href));
 
   const placeActivePill = useCallback(() => {
     const pill = activePillRef.current;
@@ -110,7 +116,7 @@ export function NavLinks() {
         className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-white opacity-0 shadow-[0_4px_18px_-4px_rgba(255,255,255,0.6)] data-[ready=true]:transition-[transform,width,opacity] data-[ready=true]:duration-500 data-[ready=true]:ease-[cubic-bezier(0.34,1.36,0.64,1)]"
       />
 
-      {NAV_LINKS.map(({ href, labelKey, icon: Icon }, index) => {
+      {DESKTOP_LINKS.map(({ href, labelKey, icon: Icon }, index) => {
         const isActive = index === activeIndex;
         return (
           <Link
@@ -130,9 +136,11 @@ export function NavLinks() {
             }`}
           >
             <Icon size={15} className={`transition-transform duration-300 ${isActive ? "scale-110" : ""}`} />
-            {/* Icon-only on tablet widths — where TV browsers land too — so the
-                Android download icon fits in the header next to them. */}
-            <span className="md:max-lg:hidden">{t(labelKey)}</span>
+            {/* Icon-only below 1440px (tablets, TV browsers, 1280–1366 laptops):
+                with the labels the header is wider than those screens and the
+                sign-in / language buttons end up off the right edge. Contact
+                keeps its label everywhere, so people find it. */}
+            <span className={href === CONTACT_LINK.href ? undefined : "max-[1439px]:hidden"}>{t(labelKey)}</span>
           </Link>
         );
       })}

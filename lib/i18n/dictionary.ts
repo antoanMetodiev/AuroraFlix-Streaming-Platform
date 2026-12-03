@@ -29,6 +29,7 @@ export const dictionary = {
   "nav.playlists": { en: "Playlists", bg: "Плейлисти" },
   "nav.playlistsShort": { en: "Lists", bg: "Плейлисти" },
   "nav.order": { en: "Order", bg: "Поръчай" },
+  "nav.contact": { en: "Contact", bg: "Контакти" },
   "nav.pricing": { en: "Pricing", bg: "Цени" },
   "nav.androidApp": { en: "Android app", bg: "Android приложение" },
   "nav.androidOnly": { en: "Android phones only, for now", bg: "Само за Android телефони засега" },

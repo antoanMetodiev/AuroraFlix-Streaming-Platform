@@ -6,9 +6,10 @@ import { useEffect, useState } from "react";
 // PAYMENTS DISABLED: Crown (the Pricing links' icon) is back with them.
 import { /* Crown, */ Download, Menu, X } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 // IOS DISABLED: FaApple (the iPhone icon) is back with it.
 import { FaAndroid /* , FaApple */ } from "react-icons/fa";
-import { NavLinks } from "@/components/layout/nav-links";
+import { CONTACT_LINK, NavLinks } from "@/components/layout/nav-links";
 import { NavSearch } from "@/components/layout/nav-search";
 import { LanguageSelect } from "@/components/layout/language-select";
 import { AuthNav } from "@/components/layout/auth-nav";
@@ -199,6 +200,17 @@ export function Navigation() {
         {/* Wraps: signed out, the Sign in + Sign up pair alone fills the
             sheet's width, so the language toggle drops to its own line
             (right-aligned) instead of spilling out of the panel. */}
+        <Link
+          href={CONTACT_LINK.href}
+          onClick={() => setIsOpen(false)}
+          className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-foreground/85 transition-colors hover:bg-foreground/10 hover:text-foreground"
+        >
+          <CONTACT_LINK.icon size={17} />
+          {t(CONTACT_LINK.labelKey)}
+        </Link>
+
+        <span className="mx-2 h-px bg-foreground/10" />
+
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1">
           <AuthNav />
           <div className="ml-auto">
