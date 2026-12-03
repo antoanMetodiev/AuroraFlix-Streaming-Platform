@@ -44,7 +44,10 @@ async function proxy(request: NextRequest, path: string[]) {
   // Whoever just ordered a title reads past the cache (lib/fresh-catalog.ts).
   if (cache && !request.cookies.has(FRESH_CATALOG_COOKIE)) {
     const hit = await cache.match(targetUrl).catch(() => undefined);
-    if (hit) return new NextResponse(hit.body, { status: 200, headers: { "Content-Type": hit.headers.get("content-type") ?? "application/json", "X-Edge-Cache": "HIT" } });
+    // Read whole, not streamed through: a cached body passed on as a stream
+    // sometimes reached the browser empty.
+    const cached = hit ? await hit.text().catch(() => "") : "";
+    if (cached) return new NextResponse(cached, { status: 200, headers: { "Content-Type": hit?.headers.get("content-type") ?? "application/json", "X-Edge-Cache": "HIT" } });
   }
 
   const init: RequestInit = { method: request.method };
