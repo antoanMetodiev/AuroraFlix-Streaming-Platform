@@ -24,6 +24,8 @@ export const CONTACT_LIMITS = {
   perHour: 5,
   /** A person needs a few seconds to write anything; a bot doesn't. */
   minFillMs: 2500,
+  /** A form open longer than this is reloaded by any person; a forged start time isn't. */
+  maxFormAgeMs: 24 * 3_600_000,
 } as const;
 
 export type ContactInput = {
@@ -72,9 +74,12 @@ export function parseContact(body: unknown, now = Date.now()): ParsedContact {
 
   const honeypot = typeof b.website === "string" && b.website.trim() !== "";
   const startedAt = typeof b.startedAt === "number" ? b.startedAt : NaN;
-  const tooFast = !Number.isFinite(startedAt) || now - startedAt < CONTACT_LIMITS.minFillMs;
+  const age = now - startedAt;
+  // Too fast for a person, or a made-up start time (in the future, or a
+  // page left open for more than a day is not a form someone just filled).
+  const implausible = !Number.isFinite(age) || age < CONTACT_LIMITS.minFillMs || age > CONTACT_LIMITS.maxFormAgeMs;
 
-  return { ok: true, value: { name, email, category: category as ContactCategory, message }, bot: honeypot || tooFast };
+  return { ok: true, value: { name, email, category: category as ContactCategory, message }, bot: honeypot || implausible };
 }
 
 export const CATEGORY_LABELS: Record<ContactCategory, { emoji: string; label: string }> = {

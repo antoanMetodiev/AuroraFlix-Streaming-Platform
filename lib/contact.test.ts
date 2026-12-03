@@ -71,12 +71,14 @@ describe("parseContact", () => {
   });
 
   it("flags bots: honeypot filled, too fast, or no start time", () => {
-    for (const over of [{ website: "http://spam" }, { startedAt: NOW - 500 }, { startedAt: undefined }, { startedAt: "x" }]) {
+    for (const over of [{ website: "http://spam" }, { startedAt: NOW - 500 }, { startedAt: undefined }, { startedAt: "x" }, { startedAt: 1 }, { startedAt: NOW + 60_000 }, { startedAt: NOW - CONTACT_LIMITS.maxFormAgeMs - 1 }]) {
       const r = parseContact(form(over), NOW);
       assert.ok(r.ok && r.bot, JSON.stringify(over));
     }
     const human = parseContact(form({ startedAt: NOW - CONTACT_LIMITS.minFillMs }), NOW);
     assert.ok(human.ok && !human.bot);
+    const leftOpenAllDay = parseContact(form({ startedAt: NOW - CONTACT_LIMITS.maxFormAgeMs }), NOW);
+    assert.ok(leftOpenAllDay.ok && !leftOpenAllDay.bot);
   });
 });
 
