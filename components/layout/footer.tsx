@@ -26,6 +26,8 @@ const FOOTER_LINKS: Partial<Record<TranslationKey, string>> = {
   "footer.watchlist": "/watchlist",
   "footer.orderTitle": "/order",
   "footer.privacy": "/privacy",
+  "footer.contact": "/contact",
+  "footer.support": "/contact",
 };
 
 const SOCIAL_ICONS = [
