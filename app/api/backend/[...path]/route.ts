@@ -1,6 +1,26 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_BASE_URL } from "@/lib/config";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
+import { FRESH_CATALOG_COOKIE } from "@/lib/fresh-catalog";
+
+/**
+ * Public catalog reads that are the same for every visitor (in one language)
+ * and are kept in the Worker's edge cache for this many seconds, keyed by the
+ * full gateway URL — so a hover preview or a search suggestion someone else
+ * already asked for never reaches Render. Same TTLs as lib/api.ts. Anything
+ * not listed here (comments, reactions, every POST) always goes to the origin.
+ */
+const CACHEABLE: [RegExp, number][] = [
+  [/^(search-movies-matching-results|search-series-matching-results)\//, 5 * 60],
+  [/^(suggest-movie-actors|suggest-series-actors)$/, 60 * 60],
+  [/^(get-movie-details|get-series-details|get-movie-titles|get-series-titles)$/, 10 * 60],
+  [/^actor\//, 60 * 60],
+];
+
+function edgeCache(): Cache | null {
+  const storage = (globalThis as { caches?: CacheStorage & { default?: Cache } }).caches;
+  return storage?.default ?? null;
+}
 
 /**
  * The backend's Origin allowlist covers the old Vite dev server (localhost:5173)
@@ -21,6 +41,15 @@ async function proxy(request: NextRequest, path: string[]) {
   const query = search.toString();
   const targetUrl = `${API_BASE_URL}/${path.join("/")}${query ? `?${query}` : ""}`;
 
+  const joined = path.join("/");
+  const ttl = request.method === "GET" ? CACHEABLE.find(([pattern]) => pattern.test(joined))?.[1] : undefined;
+  const cache = ttl ? edgeCache() : null;
+  // Whoever just ordered a title reads past the cache (lib/fresh-catalog.ts).
+  if (cache && !request.cookies.has(FRESH_CATALOG_COOKIE)) {
+    const hit = await cache.match(targetUrl).catch(() => undefined);
+    if (hit) return new NextResponse(hit.body, { status: 200, headers: { "Content-Type": hit.headers.get("content-type") ?? "application/json" } });
+  }
+
   const init: RequestInit = { method: request.method };
   if (request.method !== "GET" && request.method !== "HEAD") {
     init.headers = { "Content-Type": "application/json" };
@@ -30,6 +59,11 @@ async function proxy(request: NextRequest, path: string[]) {
   try {
     const response = await fetch(targetUrl, init);
     const body = await response.text();
+    if (cache && response.ok && body && body !== "[]" && body !== "null") {
+      await cache
+        .put(targetUrl, new Response(body, { headers: { "Content-Type": response.headers.get("content-type") ?? "application/json", "Cache-Control": `public, max-age=${ttl}` } }))
+        .catch(() => {});
+    }
     return new NextResponse(body, {
       status: response.status,
       headers: { "Content-Type": response.headers.get("content-type") ?? "application/json" },

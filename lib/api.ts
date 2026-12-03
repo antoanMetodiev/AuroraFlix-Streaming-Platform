@@ -40,6 +40,22 @@ export const CURATED_CACHE_TTL_S = 30 * 60;
  */
 const LISTING_CACHE_TTL_S = 5 * 60;
 
+/**
+ * Details of one movie / series (with its episodes and cast) and the search
+ * results. These change when a scraper attaches BG audio, a generator adds
+ * episodes or a title is ordered; whoever triggered that reads past the cache
+ * (lib/fresh-catalog.ts) and writes the fresh copy back, everyone else sees
+ * it within this long. The most visited pages, so the biggest saving on the
+ * Render gateway and the Aiven connection limits.
+ */
+const DETAIL_CACHE_TTL_S = 10 * 60;
+
+/** Actor pages and their filmographies: change only when the actor crawler runs. */
+const ACTOR_CACHE_TTL_S = 60 * 60;
+
+/** The facts panel (budget, crew, social pages) — straight from TMDB, rarely changes. */
+const FACTS_CACHE_TTL_S = 24 * 60 * 60;
+
 /** The Worker's edge cache (Cloudflare Cache API); absent under `next dev`. */
 function edgeCache(): Cache | null {
   const storage = (globalThis as { caches?: CacheStorage & { default?: Cache } }).caches;
@@ -82,8 +98,8 @@ async function getJson<T>(
 
     // The backend has no way to tell us when a title is added/updated (no
     // webhooks, no cache-invalidation hooks), so by default every call hits the
-    // origin fresh — details pages and search always do. Only calls that opt in
-    // with a cacheTtl (trending, popular, listings) are kept in the Worker's
+    // origin fresh. Calls that opt in with a cacheTtl (trending, popular,
+    // listings, details, search, actors, facts) are kept in the Worker's
     // edge cache, keyed by the full URL (so per language and per filter), and
     // stale data there lasts at most that long. Also spares visitors a wait on
     // the Render gateway's cold start for most homepage / listing views.
@@ -216,12 +232,12 @@ export async function getSeriesDiscoverCount(filters: DiscoverFilters): Promise<
 }
 
 export async function searchMovies(title: string): Promise<Movie[]> {
-  const data = await getJson<unknown>("/get-movies-by-title", { title });
+  const data = await getJson<unknown>("/get-movies-by-title", { title }, { cacheTtl: LISTING_CACHE_TTL_S });
   return unwrapList<Movie>(data);
 }
 
 export async function searchSeries(title: string): Promise<Series[]> {
-  const data = await getJson<unknown>("/get-series-by-title", { title });
+  const data = await getJson<unknown>("/get-series-by-title", { title }, { cacheTtl: LISTING_CACHE_TTL_S });
   return unwrapList<Series>(data);
 }
 
@@ -234,17 +250,17 @@ async function getCount(
   return typeof data === "number" ? data : 0;
 }
 
-export const getSearchedMoviesCount = (title: string) => getCount("/get-searched-movies-count", { title });
-export const getSearchedSeriesCount = (title: string) => getCount("/get-searched-series-count", { title });
+export const getSearchedMoviesCount = (title: string) => getCount("/get-searched-movies-count", { title }, LISTING_CACHE_TTL_S);
+export const getSearchedSeriesCount = (title: string) => getCount("/get-searched-series-count", { title }, LISTING_CACHE_TTL_S);
 
 export async function getMovieDetails(movieId: string): Promise<Movie | null> {
   if (!movieId) return null;
-  return getJson<Movie>("/get-movie-details", { movieId });
+  return getJson<Movie>("/get-movie-details", { movieId }, { cacheTtl: DETAIL_CACHE_TTL_S });
 }
 
 export async function getSeriesDetails(id: string): Promise<Series | null> {
   if (!id) return null;
-  return getJson<Series>("/get-series-details", { id });
+  return getJson<Series>("/get-series-details", { id }, { cacheTtl: DETAIL_CACHE_TTL_S });
 }
 
 /**
@@ -261,16 +277,16 @@ export async function getSitemapActorIds(): Promise<string[]> {
 /** One actor by IMDb id ("nm…"), in the request's language; null when unknown or on failure. */
 export async function getActor(imdbId: string): Promise<Actor | null> {
   if (!imdbId) return null;
-  return getJson<Actor>(`/actor/${encodeURIComponent(imdbId)}`);
+  return getJson<Actor>(`/actor/${encodeURIComponent(imdbId)}`, undefined, { cacheTtl: ACTOR_CACHE_TTL_S });
 }
 
 export async function getActorLatestWorks(imdbId: string): Promise<ActorLatestWork[]> {
-  const data = await getJson<unknown>(`/actor/latest-works/${encodeURIComponent(imdbId)}`);
+  const data = await getJson<unknown>(`/actor/latest-works/${encodeURIComponent(imdbId)}`, undefined, { cacheTtl: ACTOR_CACHE_TTL_S });
   return unwrapList<ActorLatestWork>(data);
 }
 
 /** A movie's / series' facts panel (original title and language, budget, crew, social pages). */
 export async function getRecordFacts(type: "movie" | "series", tmdbId: string | null | undefined): Promise<RecordFacts | null> {
   if (!tmdbId) return null;
-  return getJson<RecordFacts>(type === "movie" ? "/get-movie-facts" : "/get-series-facts", { tmdbId }, { localized: false });
+  return getJson<RecordFacts>(type === "movie" ? "/get-movie-facts" : "/get-series-facts", { tmdbId }, { localized: false, cacheTtl: FACTS_CACHE_TTL_S });
 }

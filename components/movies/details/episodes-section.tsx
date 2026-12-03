@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BellRing, Clock, RefreshCw } from "lucide-react";
 import { getSeasonEpisodes, getSeasonOptions, orderEpisodes } from "@/lib/episodes";
 import { checkForNewEpisodes } from "@/lib/api-public";
+import { markCatalogFresh } from "@/lib/fresh-catalog";
 import { Spinner } from "@/components/ui/loader";
 import { ModernSelect } from "@/components/ui/modern-select";
 import { EpisodeCard } from "@/components/movies/details/episode-card";
@@ -71,6 +72,9 @@ export function EpisodesSection({
     if (remainingMs > 0 || checking) return;
     setChecking(true);
     await checkForNewEpisodes(recordId, recordTitle);
+    // The page is edge-cached for a few minutes; this visitor reads past it
+    // for a while, so the new episodes show for them as soon as they're in.
+    markCatalogFresh();
     window.localStorage.setItem(COOLDOWN_STORAGE_KEY, Date.now().toString());
     setRemainingMs(CHECK_COOLDOWN_MS);
     setChecking(false);
