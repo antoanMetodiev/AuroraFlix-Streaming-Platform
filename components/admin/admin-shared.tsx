@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bookmark, Eye, Heart, ListPlus, ListVideo, Play, UserPlus, Users } from "lucide-react";
 import { getMovieSlug, tmdbImage } from "@/lib/tmdb";
+import { AdminToolsSwitch } from "@/components/admin/admin-tools-switch";
 
 /** Links between the admin pages. */
 export function AdminNav() {
@@ -29,6 +30,7 @@ export function AdminNav() {
           </Link>
         );
       })}
+      <AdminToolsSwitch className="ml-auto text-foreground/70" />
     </div>
   );
 }

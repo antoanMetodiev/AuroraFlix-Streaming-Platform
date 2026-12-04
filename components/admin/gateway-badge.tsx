@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useIsAdmin } from "@/lib/use-admin";
+import { useAdminSwitch, useIsAdmin } from "@/lib/use-admin";
+import { AdminToolsSwitch } from "@/components/admin/admin-tools-switch";
 import type { GatewayStatus, Probe } from "@/lib/gateway-status";
 import { parseServedBy, type ServedEntry, type ServedVia } from "@/lib/served-by-format";
 
@@ -30,6 +31,7 @@ const VIA: Record<ServedVia, { label: string; dot: string; text: string }> = {
  */
 export function GatewayBadge() {
   const isAdmin = useIsAdmin();
+  const adminSwitch = useAdminSwitch();
   const pathname = usePathname();
   const [status, setStatus] = useState<GatewayStatus | null>(null);
   const [failed, setFailed] = useState(false);
@@ -90,6 +92,20 @@ export function GatewayBadge() {
     };
   }, [isAdmin]);
 
+  // Tools switched off: only a faint 🛠 to switch them back on.
+  if (adminSwitch.show && !adminSwitch.enabled) {
+    return (
+      <button
+        type="button"
+        onClick={() => adminSwitch.setEnabled(true)}
+        className="fixed bottom-24 left-3 z-50 flex size-7 items-center justify-center rounded-full border border-white/10 bg-black/50 text-xs opacity-40 transition hover:opacity-100 md:bottom-4"
+        title="Админ инструментите са изключени — включи ги"
+        aria-label="Включи админ инструментите"
+      >
+        🛠
+      </button>
+    );
+  }
   if (!isAdmin) return null;
 
   const here = seen[pathname] ?? [];
@@ -125,6 +141,7 @@ export function GatewayBadge() {
       </button>
       {open && (
         <div className="mt-2 max-h-[70vh] w-80 overflow-y-auto rounded-xl border border-white/15 bg-black/90 p-3 text-xs text-white/80 shadow-xl backdrop-blur">
+          <AdminToolsSwitch className="mb-3 text-white/80" />
           <p className="text-white/50">Страница</p>
           <p className="mb-2 break-all font-mono text-[11px] text-white">{pathname}</p>
 
