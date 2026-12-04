@@ -58,7 +58,9 @@ async function proxy(request: NextRequest, path: string[]) {
   }
 
   try {
-    const response = await gatewayFetch(targetUrl, init);
+    // Which gateway answered (Oracle or the Render backup) — visible in DevTools.
+    let served = "oracle";
+    const response = await gatewayFetch(targetUrl, init, { onServed: (gateway) => (served = gateway) });
     const body = await response.text();
     if (cache && response.ok && isCacheableBody(parseJson(body))) {
       await cache
@@ -77,7 +79,7 @@ async function proxy(request: NextRequest, path: string[]) {
     }
     return new NextResponse(body, {
       status: response.status,
-      headers: { "Content-Type": response.headers.get("content-type") ?? "application/json", "X-Edge-Cache": cache ? (request.cookies.has(FRESH_CATALOG_COOKIE) ? "BYPASS" : "MISS") : "NONE" },
+      headers: { "Content-Type": response.headers.get("content-type") ?? "application/json", "X-Gateway": served, "X-Edge-Cache": cache ? (request.cookies.has(FRESH_CATALOG_COOKIE) ? "BYPASS" : "MISS") : "NONE" },
     });
   } catch {
     return NextResponse.json({ error: "Upstream request failed" }, { status: 502 });

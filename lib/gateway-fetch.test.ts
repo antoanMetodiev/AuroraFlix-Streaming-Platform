@@ -133,6 +133,22 @@ describe("gatewayFetch", () => {
   });
 });
 
+describe("gatewayFetch onServed", () => {
+  it("says oracle when the primary answered", async () => {
+    const f = fakeFetch(200);
+    let served = "";
+    await gatewayFetch(`${primary}/x`, {}, { ...opts(f.impl), onServed: (g) => (served = g) });
+    assert.equal(served, "oracle");
+  });
+
+  it("says render after a fallback", async () => {
+    const f = fakeFetch(530, 200);
+    let served = "";
+    await gatewayFetch(`${primary}/x`, {}, { ...opts(f.impl), onServed: (g) => (served = g) });
+    assert.equal(served, "render");
+  });
+});
+
 describe("shouldFallBack", () => {
   it("knows reads from writes", () => {
     assert.equal(shouldFallBack("GET", 502), true);

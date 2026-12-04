@@ -13,6 +13,7 @@ import { hasClerkSession } from "@/lib/auth/session-cookie";
 import { cookies } from "next/headers";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_KEYWORDS, SITE_NAME, SITE_URL, jsonLdHtml } from "@/lib/seo";
 import "./globals.css";
+import { GatewayBadge } from "@/components/admin/gateway-badge";
 
 // Typography: Manrope for all running text and UI, Noto Serif Display for the
 // big "cinematic" type — page / section / movie titles, taglines and card
@@ -122,6 +123,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <ScrollToTopOnNavigate />
             <ScrollHoverGuard />
             <SiteHeader />
+            {/* Admin only: Oracle or the Render backup (renders nothing for visitors). */}
+            <GatewayBadge />
             {/* isolate: everything a page renders shares one stacking layer, so
                 no z-index inside a page (hover previews, carousel arrows, the
                 details banner) can ever paint over the fixed header. Overlays
