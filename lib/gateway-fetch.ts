@@ -15,6 +15,7 @@
  *   repeated on those, because the gateway may already have applied them.
  */
 import { API_BASE_URL, API_FALLBACK_URL } from "./config.ts";
+import { recordServed } from "./served-by.ts";
 
 export const PRIMARY_TIMEOUT_MS = 8_000;
 
@@ -51,6 +52,7 @@ export async function gatewayFetch(
 ): Promise<Response> {
   if (!fallback || fallback === primary || !url.startsWith(primary)) {
     const response = await fetchImpl(url, init);
+    recordServed("oracle", url);
     onServed?.("oracle");
     return response;
   }
@@ -64,6 +66,7 @@ export async function gatewayFetch(
   try {
     const response = await fetchImpl(url, { ...init, signal });
     if (!shouldFallBack(method, response.status)) {
+      recordServed("oracle", url);
       onServed?.("oracle");
       return response;
     }
@@ -73,6 +76,7 @@ export async function gatewayFetch(
     if (callerSignal?.aborted) throw error;
   }
   const response = await fetchImpl(fallback + url.slice(primary.length), init);
+  recordServed("render", url);
   onServed?.("render");
   return response;
 }

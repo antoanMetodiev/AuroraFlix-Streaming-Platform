@@ -12,6 +12,7 @@ export function AdminNav() {
     { href: "/admin/users", label: "Потребители" },
     { href: "/admin/analytics", label: "Аналитика" },
     { href: "/admin/actors", label: "Преводи" },
+    { href: "/admin/cloudflare", label: "Cloudflare" },
   ];
   return (
     <div className="flex flex-wrap items-center gap-2">

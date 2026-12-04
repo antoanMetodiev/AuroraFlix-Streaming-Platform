@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_BASE_URL } from "@/lib/config";
 import { gatewayFetch } from "@/lib/gateway-fetch";
+import { recordServed } from "@/lib/served-by";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { FRESH_CATALOG_COOKIE } from "@/lib/fresh-catalog";
 import { edgeCache, isCacheableBody } from "@/lib/edge-cache";
@@ -48,6 +49,7 @@ async function proxy(request: NextRequest, path: string[]) {
     // Read whole, not streamed through: a cached body passed on as a stream
     // sometimes reached the browser empty.
     const cached = hit ? await hit.text().catch(() => "") : "";
+    if (cached) recordServed("cache", targetUrl);
     if (cached) return new NextResponse(cached, { status: 200, headers: { "Content-Type": hit?.headers.get("content-type") ?? "application/json", "X-Edge-Cache": "HIT" } });
   }
 

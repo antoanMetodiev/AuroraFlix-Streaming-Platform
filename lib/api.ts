@@ -4,6 +4,7 @@ import type { Actor, ActorLatestWork } from "@/types/actor";
 import type { RecordFacts } from "@/types/facts";
 import { API_BASE_URL } from "@/lib/config";
 import { gatewayFetch } from "@/lib/gateway-fetch";
+import { recordServed } from "@/lib/served-by";
 import { cookies } from "next/headers";
 import { FRESH_CATALOG_COOKIE } from "@/lib/fresh-catalog";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
@@ -100,7 +101,10 @@ async function getJson<T>(
     const cache = cacheTtl ? edgeCache() : null;
     if (cache && !(await wantsFreshCatalog())) {
       const hit = await cache.match(url).catch(() => undefined);
-      if (hit) return (await hit.json()) as T;
+      if (hit) {
+        recordServed("cache", url);
+        return (await hit.json()) as T;
+      }
     }
 
     const response = await gatewayFetch(url, {
