@@ -87,6 +87,8 @@ export function useFriendRequestSocket(onEvent: (type: FriendsEventType) => void
     // Primary gateway (Oracle) first; a socket that never opens switches the
     // next attempt to the backup (Render) and back — see lib/gateway-fetch.ts.
     let base = WS_BASE_URL;
+    // Set once the first connection opened: a later open is a reconnect.
+    let everOpened = false;
 
     const connect = async () => {
       if (cancelled) return;
@@ -102,6 +104,8 @@ export function useFriendRequestSocket(onEvent: (type: FriendsEventType) => void
         // reset the backoff so the *next* drop starts fast again too.
         opened = true;
         reconnectDelay = RECONNECT_START_MS;
+        if (everOpened) callbackRef.current("socket_reconnected");
+        everOpened = true;
       };
 
       socket.onmessage = (event) => {

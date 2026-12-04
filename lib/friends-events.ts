@@ -8,7 +8,12 @@ export type FriendsEventType =
   | "friend_request_accepted"
   | "friend_request_declined"
   | "friend_request_canceled"
-  | "friend_removed";
+  | "friend_removed"
+  // Not from the server: the socket came back after a drop. Pushes sent
+  // while it was down are lost, so every subscriber re-reads once. This
+  // replaced the 5 s / 25 s / 30 s backstop polls (removed 2026-12-04: one
+  // signed-in tab was ~40% of all Worker traffic).
+  | "socket_reconnected";
 
 type Listener = (type: FriendsEventType) => void;
 

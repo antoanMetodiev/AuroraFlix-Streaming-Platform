@@ -18,17 +18,10 @@ import { subscribeFriendsEvent } from "@/lib/friends-events";
 import { getFriendsWatching, type WatchingTarget } from "@/lib/watching";
 import { subscribeWatchingEvent } from "@/lib/watching-events";
 
-// Backstop for the live WS push below — the push should be the one actually
-// keeping this fresh in practice, but this hook is consumed by components
-// that stay mounted for a whole browsing session (the sidebar rail, the
-// mobile pill), not just ones that re-fetch fresh every time they're opened
-// (the friends panel) — so a missed/delayed push doesn't mean "wrong until
-// the next page load," just "wrong for up to this long."
-const WATCHING_POLL_INTERVAL_MS = 5_000;
-
-// The same backstop for the friends/requests lists, which change far less
-// often than "who's watching what" and so can afford a much lazier tick.
-const LISTS_POLL_INTERVAL_MS = 30_000;
+// No polling: the WebSocket push keeps this fresh, and a socket that comes
+// back after a drop sends "socket_reconnected", which re-reads everything
+// (lib/friends-events.ts). The 5 s watching / 30 s lists polls were removed
+// on 2026-12-04 — one signed-in tab was ~40% of all Worker traffic.
 
 type FriendsSnapshot = {
   friends: Friend[];
@@ -68,8 +61,6 @@ let isSignedIn = false;
 // same promise and all see the same result.
 let inFlight: Promise<void> | null = null;
 
-let watchingTimer: ReturnType<typeof setInterval> | undefined;
-let listsTimer: ReturnType<typeof setInterval> | undefined;
 let unsubscribeEvents: (() => void) | undefined;
 
 function publish(patch: Partial<FriendsSnapshot>) {
@@ -105,14 +96,6 @@ async function refreshAll(): Promise<void> {
   return inFlight;
 }
 
-// A full resnapshot (not a merge) so a friend who quietly expired without ever
-// sending an explicit "stopped" push (a crashed tab, lost network) still gets
-// cleared even though no event ever arrived for them.
-async function refreshWatching() {
-  if (!isSignedIn) return;
-  publish({ watching: toWatchingMap(await getFriendsWatching()) });
-}
-
 function start() {
   if (unsubscribeEvents) return;
 
@@ -137,9 +120,6 @@ function start() {
     publish({ watching: { ...prev, [clerkId]: status } });
   });
 
-  watchingTimer = setInterval(refreshWatching, WATCHING_POLL_INTERVAL_MS);
-  listsTimer = setInterval(() => refreshAll(), LISTS_POLL_INTERVAL_MS);
-
   unsubscribeEvents = () => {
     offFriends();
     offWatching();
@@ -147,10 +127,6 @@ function start() {
 }
 
 function stop() {
-  clearInterval(watchingTimer);
-  clearInterval(listsTimer);
-  watchingTimer = undefined;
-  listsTimer = undefined;
   unsubscribeEvents?.();
   unsubscribeEvents = undefined;
 }

@@ -16,10 +16,8 @@ import { useTranslation } from "@/lib/i18n/locale-context";
 
 type ProfileTarget = { clerkId: string; displayName: string | null; profileImageURL: string | null };
 
-// Reconciliation fallback in case a WS push was missed (dropped connection,
-// tab was backgrounded, etc.) — the badge is primarily driven by
-// lib/friends-events (see FriendsSocketManager), this just keeps it honest.
-const POLL_INTERVAL_MS = 25_000;
+// No polling: the badge is driven by lib/friends-events (FriendsSocketManager),
+// which also fires "socket_reconnected" after a dropped connection.
 
 // A persistent log ("user X sent you a request", "user X accepted your
 // request") distinct from FriendsNavButton's badge, which only ever
@@ -42,15 +40,9 @@ export function NotificationsBell({ className = "" }: { className?: string }) {
     }
 
     let cancelled = false;
-    let timeoutId: ReturnType<typeof setTimeout>;
-
-    const poll = async () => {
-      const next = await getNotificationCount();
-      if (cancelled) return;
-      setCount(next);
-      timeoutId = setTimeout(poll, POLL_INTERVAL_MS);
-    };
-    poll();
+    getNotificationCount().then((next) => {
+      if (!cancelled) setCount(next);
+    });
 
     // Re-read the count on every friend event rather than incrementing by one:
     // not every event has a notification row behind it (a request being
@@ -66,7 +58,6 @@ export function NotificationsBell({ className = "" }: { className?: string }) {
 
     return () => {
       cancelled = true;
-      clearTimeout(timeoutId);
       unsubscribe();
     };
   }, [isSignedIn]);
