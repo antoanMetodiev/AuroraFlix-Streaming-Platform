@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 /**
  * Same server-side proxy pattern as app/api/comments — see that route's doc
@@ -21,7 +22,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const query = new URLSearchParams({ commentId, reactionType }).toString();
 
   try {
-    const response = await fetch(`${API_BASE_URL}${path}?${query}`, {
+    const response = await gatewayFetch(`${API_BASE_URL}${path}?${query}`, {
       method: "PUT",
       headers: { Authorization: `Bearer ${token}` },
     });

@@ -3,6 +3,7 @@ import type { Series } from "@/types/series";
 import type { Actor, ActorLatestWork } from "@/types/actor";
 import type { RecordFacts } from "@/types/facts";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 import { cookies } from "next/headers";
 import { FRESH_CATALOG_COOKIE } from "@/lib/fresh-catalog";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
@@ -102,7 +103,7 @@ async function getJson<T>(
       if (hit) return (await hit.json()) as T;
     }
 
-    const response = await fetch(url, {
+    const response = await gatewayFetch(url, {
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });

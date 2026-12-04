@@ -2,6 +2,7 @@ import "server-only";
 import { searchMovies, searchSeries, getMovieDetails, getSeriesDetails } from "@/lib/api";
 import { getMovieId, getMovieSlug } from "@/lib/tmdb";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 import type { Movie } from "@/types/movie";
 import type { Series } from "@/types/series";
 
@@ -55,7 +56,7 @@ type LibraryEntryResponse = {
 
 async function fetchLibraryList(path: string, token: string): Promise<LibraryEntryResponse[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await gatewayFetch(`${API_BASE_URL}${path}`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
       // Render's free tier spins lumo-user-svc down after idling and can
@@ -83,7 +84,7 @@ async function fetchLibraryList(path: string, token: string): Promise<LibraryEnt
 export async function fetchRandomGeminiApiKey(authToken: string | null): Promise<string | null> {
   if (!authToken) return null;
   try {
-    const response = await fetch(`${API_BASE_URL}/ai-assistant/api-key`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/ai-assistant/api-key`, {
       headers: { Authorization: `Bearer ${authToken}` },
       cache: "no-store",
       // Render's free tier spins lumo-user-svc down after idling and can

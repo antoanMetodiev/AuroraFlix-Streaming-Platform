@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 // Handles both canceling a request you sent and declining one you received
 // — the backend's DELETE /friends/requests/{id} is the same operation
@@ -11,7 +12,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!token) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/friends/requests/${encodeURIComponent(id)}`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/friends/requests/${encodeURIComponent(id)}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 // Same server-side proxy pattern as app/api/watchlist — the Clerk token
 // never has to leave our own origin.
@@ -9,7 +10,7 @@ export async function GET(request: Request) {
   if (!token) return NextResponse.json(null, { status: 200 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/payments/subscription`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/payments/subscription`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });

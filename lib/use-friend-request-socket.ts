@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
-import { WS_BASE_URL } from "@/lib/config";
+import { WS_BASE_URL, WS_FALLBACK_URL } from "@/lib/config";
 import type { FriendsEventType } from "@/lib/friends-events";
 import type { FriendWatchingPush } from "@/lib/watching-events";
 import type { WatchingTarget } from "@/lib/watching";
@@ -84,6 +84,9 @@ export function useFriendRequestSocket(onEvent: (type: FriendsEventType) => void
     let socket: WebSocket | null = null;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
     let reconnectDelay = RECONNECT_START_MS;
+    // Primary gateway (Oracle) first; a socket that never opens switches the
+    // next attempt to the backup (Render) and back — see lib/gateway-fetch.ts.
+    let base = WS_BASE_URL;
 
     const connect = async () => {
       if (cancelled) return;
@@ -91,11 +94,13 @@ export function useFriendRequestSocket(onEvent: (type: FriendsEventType) => void
       const token = await getTokenRef.current();
       if (!token || cancelled) return;
 
-      socket = new WebSocket(`${WS_BASE_URL}/ws?token=${encodeURIComponent(token)}`);
+      let opened = false;
+      socket = new WebSocket(`${base}/ws?token=${encodeURIComponent(token)}`);
 
       socket.onopen = () => {
         // A real, sustained connection means the gateway is genuinely up —
         // reset the backoff so the *next* drop starts fast again too.
+        opened = true;
         reconnectDelay = RECONNECT_START_MS;
       };
 
@@ -119,6 +124,7 @@ export function useFriendRequestSocket(onEvent: (type: FriendsEventType) => void
 
       socket.onclose = () => {
         if (cancelled) return;
+        if (!opened && WS_FALLBACK_URL) base = base === WS_BASE_URL ? WS_FALLBACK_URL : WS_BASE_URL;
         reconnectTimeout = setTimeout(connect, reconnectDelay);
         reconnectDelay = Math.min(reconnectDelay * 2, RECONNECT_MAX_MS);
       };

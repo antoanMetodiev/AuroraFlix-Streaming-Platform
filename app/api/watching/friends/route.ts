@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 /**
  * Initial snapshot of which friends are currently watching something — see
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
   if (!token) return NextResponse.json([], { status: 200 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/watching/friends`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/watching/friends`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });

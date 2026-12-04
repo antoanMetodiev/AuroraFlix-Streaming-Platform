@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 /**
  * Server-side proxy so the Clerk token never has to leave our own origin —
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
   const path = type === "series" ? "/post-series-comment" : "/post-movie-comment";
 
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await gatewayFetch(`${API_BASE_URL}${path}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ commentText, cinemaRecordId: recordId }),

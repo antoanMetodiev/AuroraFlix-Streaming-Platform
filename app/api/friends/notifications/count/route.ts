@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 // Read-only count for the badge — unlike GET /api/friends/notifications,
 // polling this does NOT clear anything.
@@ -9,7 +10,7 @@ export async function GET(request: NextRequest) {
   if (!token) return NextResponse.json({ count: 0 }, { status: 200 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/friends/notifications/count`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/friends/notifications/count`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });

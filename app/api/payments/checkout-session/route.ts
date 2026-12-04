@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionAuth, getClerkUser } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 // Same server-side proxy pattern as app/api/watchlist — the Clerk token never
 // has to leave our own origin. The email comes from the verified Clerk
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   if (!email) return NextResponse.json({ error: "No email on file" }, { status: 400 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/payments/checkout-session`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/payments/checkout-session`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ email }),

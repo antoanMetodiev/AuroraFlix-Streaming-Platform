@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 // Deliberately public among any signed-in caller — see lumo-user-svc's
 // playlists.Service.ListForUser doc comment. The friendship/public gating
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!token) return NextResponse.json([], { status: 200 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/playlists/${encodeURIComponent(clerkId)}/visible`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/playlists/${encodeURIComponent(clerkId)}/visible`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });

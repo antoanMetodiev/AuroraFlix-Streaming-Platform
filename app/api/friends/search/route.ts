@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("query") ?? "";
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
   if (!token) return NextResponse.json([], { status: 200 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/friends/search?query=${encodeURIComponent(query)}`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/friends/search?query=${encodeURIComponent(query)}`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 // Same server-side proxy pattern as app/api/payments/checkout-session.
 export async function POST(request: Request) {
@@ -8,7 +9,7 @@ export async function POST(request: Request) {
   if (!token) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/payments/portal-session`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/payments/portal-session`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { FRESH_CATALOG_COOKIE } from "@/lib/fresh-catalog";
 import { edgeCache, isCacheableBody } from "@/lib/edge-cache";
@@ -57,7 +58,7 @@ async function proxy(request: NextRequest, path: string[]) {
   }
 
   try {
-    const response = await fetch(targetUrl, init);
+    const response = await gatewayFetch(targetUrl, init);
     const body = await response.text();
     if (cache && response.ok && isCacheableBody(parseJson(body))) {
       await cache

@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 export type SubscriptionType = "REGULAR_USER" | "PRO_USER";
 
@@ -28,7 +29,7 @@ export async function getCurrentUser(token: string | null): Promise<CurrentUser 
   if (!token) return null;
 
   try {
-    const response = await fetch(`${API_BASE_URL}/user/me`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/user/me`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });

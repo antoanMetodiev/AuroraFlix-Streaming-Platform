@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 export async function GET(request: NextRequest) {
   const token = await (await getSessionAuth(request)).getToken();
   if (!token) return NextResponse.json([], { status: 200 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/friends/requests/outgoing`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/friends/requests/outgoing`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });

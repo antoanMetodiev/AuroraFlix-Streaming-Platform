@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 // Same server-side proxy pattern as app/api/watchlist — see that file for why.
 // Only for a signed-in viewer: signed out, positions stay in the browser.
@@ -10,7 +11,7 @@ async function forward(request: NextRequest, method: "GET" | "PUT" | "DELETE") {
   if (!token) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/watch-progress${request.nextUrl.search}`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/watch-progress${request.nextUrl.search}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,

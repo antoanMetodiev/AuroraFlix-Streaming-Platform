@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { API_BASE_URL } from "@/lib/config";
+import { gatewayFetch } from "@/lib/gateway-fetch";
 
 // Reading this list clears it server-side (see lumo-user-svc's
 // friends.Repository.ConsumeNotifications) — there's no separate mark-read
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest) {
   if (!token) return NextResponse.json([], { status: 200 });
 
   try {
-    const response = await fetch(`${API_BASE_URL}/friends/notifications`, {
+    const response = await gatewayFetch(`${API_BASE_URL}/friends/notifications`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
