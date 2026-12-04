@@ -68,3 +68,11 @@ describe("servedByHeader / parseServedBy", () => {
     assert.equal(backendPath("/relative?x=1"), "/relative");
   });
 });
+
+describe("two copies of the module", () => {
+  it("share one ledger (worker.ts and the Next bundle load it separately)", async () => {
+    const copy = (await import(`./served-by.ts?copy=${Date.now()}`)) as typeof import("./served-by.ts");
+    const { entries } = await runWithLedger(async () => copy.recordServed("oracle", "https://x/from-the-other-copy"));
+    assert.deepEqual(entries, [{ via: "oracle", path: "/from-the-other-copy" }]);
+  });
+});

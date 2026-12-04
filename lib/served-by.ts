@@ -19,7 +19,11 @@ import { backendPath, type ServedEntry, type ServedVia } from "./served-by-forma
 export { backendPath, parseServedBy, servedByHeader, type ServedEntry, type ServedVia } from "./served-by-format.ts";
 
 const MAX_ENTRIES = 20;
-const ledger = new AsyncLocalStorage<ServedEntry[]>();
+// One store for the whole isolate: worker.ts and the Next server bundle each
+// get their own copy of this module, so the store must not be module-local.
+const KEY = Symbol.for("auroraflix.servedByLedger");
+const holder = globalThis as typeof globalThis & { [KEY]?: AsyncLocalStorage<ServedEntry[]> };
+const ledger = (holder[KEY] ??= new AsyncLocalStorage<ServedEntry[]>());
 
 /** Runs fn with an empty ledger; returns its result and what was recorded. */
 export async function runWithLedger<T>(fn: () => Promise<T>): Promise<{ result: T; entries: ServedEntry[] }> {
