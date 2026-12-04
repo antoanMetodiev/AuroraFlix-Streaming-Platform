@@ -2,17 +2,18 @@ import "server-only";
 
 /**
  * Viewers' "Add subtitles" requests — handled by the cloud subtitle workers
- * on Render (cloud-movies-subtitles-generators / cloud-series-subtitles-
- * generators, see their src/requests.ts), which search OpenSubtitles and
+ * on the Oracle VM behind the Cloudflare Tunnel (cloud-movies-subtitles-
+ * generators / cloud-series-subtitles-generators, see their src/requests.ts;
+ * their Render copies are suspended, so there is no fallback), which search OpenSubtitles and
  * Subdl right away and otherwise queue the title for the machine
  * translation. Their /requests endpoints are guarded by the same secret as
  * their /mt endpoints (MT_SECRET there, SUBTITLE_REQUESTS_SECRET here).
  */
 
 const MOVIES_WORKER =
-  process.env.CLOUD_MOVIES_SUBTITLES_URL ?? "https://cloud-movies-subtitles-generators.onrender.com";
+  process.env.CLOUD_MOVIES_SUBTITLES_URL ?? "https://subs-movies-origin.auroraflix.cloud";
 const SERIES_WORKER =
-  process.env.CLOUD_SERIES_SUBTITLES_URL ?? "https://cloud-series-subtitles-generators.onrender.com";
+  process.env.CLOUD_SERIES_SUBTITLES_URL ?? "https://subs-series-origin.auroraflix.cloud";
 
 export type SubtitleRequestStatus = "searching" | "queued" | "done" | "none" | "limited";
 

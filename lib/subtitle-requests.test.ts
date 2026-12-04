@@ -59,13 +59,13 @@ describe("getRequestStatus", () => {
     reply = { status: 200, body: { status: "queued" } };
     assert.equal(await getRequestStatus({ type: "movie", tmdbId: "550" }), "queued");
     assert.equal(sent.length, 1);
-    assert.match(sent[0].url, /cloud-movies-subtitles-generators.*\/requests\?tmdbId=550$/);
+    assert.match(sent[0].url, /subs-movies-origin.auroraflix.cloud\/requests\?tmdbId=550$/);
     assert.equal((sent[0].init.headers as Record<string, string>)["x-mt-secret"], "test-secret");
   });
 
   it("asks the series worker about one episode", async () => {
     await getRequestStatus({ type: "series", tmdbId: "1399", season: 2, episode: 5 });
-    assert.match(sent[0].url, /cloud-series-subtitles-generators.*\/requests\?tmdbId=1399&season=2&episode=5$/);
+    assert.match(sent[0].url, /subs-series-origin.auroraflix.cloud\/requests\?tmdbId=1399&season=2&episode=5$/);
   });
 
   it("is null when nobody asked yet", async () => {
@@ -83,14 +83,14 @@ describe("createRequest", () => {
     reply = { status: 200, body: { status: "searching" } };
     assert.equal(await createRequest({ type: "movie", tmdbId: "550" }, "user_1"), "searching");
     assert.equal(sent[0].init.method, "POST");
-    assert.match(sent[0].url, /cloud-movies-subtitles-generators.*\/requests$/);
+    assert.match(sent[0].url, /subs-movies-origin.auroraflix.cloud\/requests$/);
     assert.deepEqual(JSON.parse(String(sent[0].init.body)), { tmdbId: "550", userId: "user_1" });
   });
 
   it("posts the episode to the series worker", async () => {
     reply = { status: 200, body: { status: "searching" } };
     await createRequest({ type: "series", tmdbId: "1399", season: 2, episode: 5 }, "user_1");
-    assert.match(sent[0].url, /cloud-series-subtitles-generators.*\/requests$/);
+    assert.match(sent[0].url, /subs-series-origin.auroraflix.cloud\/requests$/);
     assert.deepEqual(JSON.parse(String(sent[0].init.body)), { tmdbId: "1399", season: 2, episode: 5, userId: "user_1" });
   });
 
