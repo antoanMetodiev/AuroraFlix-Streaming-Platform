@@ -1,10 +1,11 @@
 import "server-only";
 import type { SeriesSourceCounts, SubtitleKind } from "@/lib/subtitle-source";
+import { MOVIES_TAKER_URL, SERIES_TAKER_URL, serviceFetch } from "@/lib/service-urls";
 
 // The subtitles services' read-only admin endpoints (cmd/server/admin.go in
 // lumo-movies-subtitles-taker-svc / lumo-series-subtitles-taker-svc).
-const MOVIES_TAKER = process.env.SUBTITLES_TAKER_URL ?? "https://lumo-movies-subtitles-taker-svc.onrender.com";
-const SERIES_TAKER = process.env.SERIES_SUBTITLES_TAKER_URL ?? "https://lumo-series-subtitles-taker-svc.onrender.com";
+const MOVIES_TAKER = MOVIES_TAKER_URL;
+const SERIES_TAKER = SERIES_TAKER_URL;
 
 export type RecordType = "movie" | "series";
 
@@ -14,7 +15,7 @@ function base(type: RecordType) {
 
 async function getJson<T>(url: string): Promise<T | null> {
   try {
-    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(60_000) });
+    const response = await serviceFetch(url, { cache: "no-store", signal: AbortSignal.timeout(60_000) });
     return response.ok ? ((await response.json()) as T) : null;
   } catch {
     return null;

@@ -1,5 +1,6 @@
 import { forbidden, isAdminRequest } from "@/lib/admin";
 import { getSessionAuth } from "@/lib/clerk-auth";
+import { MOVIES_SVC_URL, SERIES_SVC_URL, serviceFetch } from "@/lib/service-urls";
 
 export const runtime = "nodejs";
 
@@ -13,13 +14,13 @@ export const runtime = "nodejs";
  * answer comes back as null.
  */
 const SERVICES = {
-  movies: process.env.MOVIES_SVC_URL ?? "https://lumo-movies-svc.onrender.com",
-  series: process.env.SERIES_SVC_URL ?? "https://lumo-series-svc.onrender.com",
+  movies: MOVIES_SVC_URL,
+  series: SERIES_SVC_URL,
 } as const;
 
 async function stats(url: string, path: string, userId: string) {
   try {
-    const response = await fetch(`${url}${path}`, {
+    const response = await serviceFetch(`${url}${path}`, {
       headers: { "X-Internal-Api-Key": process.env.INTERNAL_SERVICE_SECRET ?? "", "X-Clerk-User-Id": userId },
       cache: "no-store",
       signal: AbortSignal.timeout(60_000),

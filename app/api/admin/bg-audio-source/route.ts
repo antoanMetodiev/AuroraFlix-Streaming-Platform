@@ -1,7 +1,8 @@
 import { forbidden, isAdminRequest } from "@/lib/admin";
+import { MOVIES_TAKER_URL, SERIES_TAKER_URL, serviceFetch } from "@/lib/service-urls";
 
-const MOVIES_TAKER = process.env.SUBTITLES_TAKER_URL ?? "https://lumo-movies-subtitles-taker-svc.onrender.com";
-const SERIES_TAKER = process.env.SERIES_SUBTITLES_TAKER_URL ?? "https://lumo-series-subtitles-taker-svc.onrender.com";
+const MOVIES_TAKER = MOVIES_TAKER_URL;
+const SERIES_TAKER = SERIES_TAKER_URL;
 
 export type AdminBgAudioSources = {
   served: string;
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     ? `?season=${encodeURIComponent(url.searchParams.get("season") ?? "")}&episode=${encodeURIComponent(url.searchParams.get("episode") ?? "")}`
     : "";
   try {
-    const response = await fetch(`${series ? SERIES_TAKER : MOVIES_TAKER}/admin/bg-audio-sources/${tmdbId}${query}`, {
+    const response = await serviceFetch(`${series ? SERIES_TAKER : MOVIES_TAKER}/admin/bg-audio-sources/${tmdbId}${query}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(20_000),
     });

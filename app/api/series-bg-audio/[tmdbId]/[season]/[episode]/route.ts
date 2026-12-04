@@ -1,6 +1,5 @@
-const SERIES_SUBTITLES_TAKER_URL =
-  process.env.SERIES_SUBTITLES_TAKER_URL ??
-  "https://lumo-series-subtitles-taker-svc.onrender.com";
+import { SERIES_TAKER_URL, serviceFetch } from "@/lib/service-urls";
+const SERIES_SUBTITLES_TAKER_URL = SERIES_TAKER_URL;
 
 export const runtime = "nodejs";
 
@@ -23,7 +22,7 @@ export async function GET(
   }
 
   try {
-    const response = await fetch(`${SERIES_SUBTITLES_TAKER_URL}/get-bg-audio-episodes/${tmdbId}`, {
+    const response = await serviceFetch(`${SERIES_SUBTITLES_TAKER_URL}/get-bg-audio-episodes/${tmdbId}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });

@@ -1,8 +1,7 @@
 import "server-only";
+import { MOVIES_TAKER_URL, serviceFetch } from "@/lib/service-urls";
 
-const SUBTITLES_TAKER_URL =
-  process.env.SUBTITLES_TAKER_URL ??
-  "https://lumo-movies-subtitles-taker-svc.onrender.com";
+const SUBTITLES_TAKER_URL = MOVIES_TAKER_URL;
 
 export type MovieSubtitles = {
   tmdbId: string;
@@ -18,7 +17,7 @@ export async function getMovieSubtitles(
   }
 
   try {
-    const response = await fetch(
+    const response = await serviceFetch(
       `${SUBTITLES_TAKER_URL}/get-subtitles/${encodeURIComponent(
         tmdbId
       )}`,

@@ -1,5 +1,6 @@
 import "server-only";
 import { clerkBackend } from "@/lib/clerk-auth";
+import { MOVIES_SVC_URL, SERIES_SVC_URL, USER_SVC_URL, serviceFetch } from "@/lib/service-urls";
 
 /**
  * The site owner's users dashboard (/admin/users): lumo-user-svc's
@@ -8,13 +9,13 @@ import { clerkBackend } from "@/lib/clerk-auth";
  * sign-in / activity). All "/admin" paths want the internal secret plus the
  * admin's Clerk id — the routes calling these check the admin first.
  */
-const USER_SVC = process.env.USER_SVC_URL ?? "https://lumo-new-user-svc.onrender.com";
-const MOVIES_SVC = process.env.MOVIES_SVC_URL ?? "https://lumo-movies-svc.onrender.com";
-const SERIES_SVC = process.env.SERIES_SVC_URL ?? "https://lumo-series-svc.onrender.com";
+const USER_SVC = USER_SVC_URL;
+const MOVIES_SVC = MOVIES_SVC_URL;
+const SERIES_SVC = SERIES_SVC_URL;
 
 async function call<T>(url: string, adminId: string): Promise<T | null> {
   try {
-    const response = await fetch(url, {
+    const response = await serviceFetch(url, {
       headers: { "X-Internal-Api-Key": process.env.INTERNAL_SERVICE_SECRET ?? "", "X-Clerk-User-Id": adminId },
       cache: "no-store",
       signal: AbortSignal.timeout(60_000),

@@ -1,3 +1,4 @@
+import { MOVIES_SVC_URL, SERIES_SVC_URL, serviceFetch } from "@/lib/service-urls";
 import { forbidden, isAdminRequest } from "@/lib/admin";
 import { getSessionAuth } from "@/lib/clerk-auth";
 import { purgeTitleDetails } from "@/lib/edge-cache";
@@ -14,8 +15,8 @@ export const runtime = "nodejs";
  *   POST {type: "movie" | "series", tmdbId, reason?} → {title, removed}
  */
 const SERVICES = {
-  movie: process.env.MOVIES_SVC_URL ?? "https://lumo-movies-svc.onrender.com",
-  series: process.env.SERIES_SVC_URL ?? "https://lumo-series-svc.onrender.com",
+  movie: MOVIES_SVC_URL,
+  series: SERIES_SVC_URL,
 } as const;
 
 export async function POST(request: Request) {
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
   const reason = typeof body.reason === "string" ? body.reason.slice(0, 500) : "";
 
   try {
-    const response = await fetch(`${SERVICES[type]}/admin/remove-title`, {
+    const response = await serviceFetch(`${SERVICES[type]}/admin/remove-title`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -1,10 +1,9 @@
 import "server-only";
 
 import type { MovieSubtitles } from "@/lib/movie-subtitles";
+import { SERIES_TAKER_URL, serviceFetch } from "@/lib/service-urls";
 
-const SERIES_SUBTITLES_TAKER_URL =
-  process.env.SERIES_SUBTITLES_TAKER_URL ??
-  "https://lumo-series-subtitles-taker-svc.onrender.com";
+const SERIES_SUBTITLES_TAKER_URL = SERIES_TAKER_URL;
 
 /**
  * Our own Bulgarian subtitles for one episode, from
@@ -24,7 +23,7 @@ export async function getEpisodeSubtitles(
   const label = `tmdbId=${tmdbId} season=${season} episode=${episode}`;
 
   try {
-    const response = await fetch(
+    const response = await serviceFetch(
       `${SERIES_SUBTITLES_TAKER_URL}/get-subtitles/${encodeURIComponent(
         tmdbId
       )}/${season}/${episode}`,
