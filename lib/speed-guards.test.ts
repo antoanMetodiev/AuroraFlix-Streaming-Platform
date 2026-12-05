@@ -33,7 +33,7 @@ describe("speed guards", () => {
   });
 
   it("details loaders hold a screen of height in the page flow (no CLS when the page lands)", () => {
-    for (const file of ["app/movies/[slug]/loading.tsx", "app/series/[id]/loading.tsx"]) {
+    for (const file of ["app/movies/[slug]/loading.tsx", "app/series/[id]/loading.tsx", "app/actors/[id]/loading.tsx"]) {
       assert.match(read(file), /<DetailsLoading \/>/, file);
     }
     assert.match(read("components/ui/loader.tsx"), /min-h-\[100svh\]/);
