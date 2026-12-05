@@ -5,13 +5,13 @@ import { useAuth } from "@/lib/auth";
 import { extractProgress, isFromProvider, PROGRESS_ORIGIN } from "@/lib/player-telemetry";
 import { setWatching, clearWatching, type WatchingTarget } from "@/lib/watching";
 
-// Frequent on purpose (per the user's explicit call) so a friend's "watching"
-// status is never more than a few seconds stale — lumo-user-svc's
-// watching.Store ttl (90s) is well above this now, so a live tab refreshes
-// its status many times before anything would expire; that ttl is purely the
-// backstop for a tab that crashed/lost network and never got to send an
-// explicit "stopped watching" at all.
-const HEARTBEAT_MS = 5_000;
+// Every 30 s (5 s until 2026-12-05: ~2 500 Worker requests a day). A pause or
+// a resume is still pushed at once (handleMessage), so 30 s only bounds how
+// stale the minute shown to friends can get. lumo-user-svc's watching.Store
+// ttl (90 s) is 3 beats, the backstop for a tab that crashed or lost network
+// and never sent an explicit "stopped watching". Same in the mobile app
+// (lib/core/friends/watching_presence.dart).
+const HEARTBEAT_MS = 30_000;
 
 /** A player that stops moving its position this long is taken as paused. */
 const STALLED_MS = 8_000;

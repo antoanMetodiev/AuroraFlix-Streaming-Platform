@@ -11,6 +11,7 @@ import * as Sentry from "@sentry/nextjs/cloudflare";
 import handler from "./.open-next/worker.js";
 import { SENTRY_DATA_COLLECTION, SENTRY_DSN, SENTRY_IGNORE_ERRORS } from "./lib/sentry-config";
 import { runWithLedger, servedByHeader } from "./lib/served-by";
+import { isStorable, pageCachePlan, servedFromCache, storedHeaders } from "./lib/page-cache";
 
 // Durable Objects and anything else the generated worker exports.
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- the file only exists after a build, so expect-error would fail once it does
@@ -25,15 +26,49 @@ const generated = handler as { fetch: Fetch };
  * backend calls made while rendering it (Oracle, the Render backup or the edge
  * cache) go into a Server-Timing header, which the admin badge reads.
  */
-const withServedBy = {
+async function render(request: Request, env: unknown, ctx: unknown): Promise<Response> {
+  const { result, entries } = await runWithLedger(() => generated.fetch(request, env, ctx));
+  const value = servedByHeader(entries);
+  if (!value || result.status === 101 || (result as Response & { webSocket?: unknown }).webSocket) return result;
+  const response = new Response(result.body, result);
+  response.headers.append("Server-Timing", value);
+  return response;
+}
+
+type Env = { CF_VERSION_METADATA?: { id?: string } };
+type Ctx = { waitUntil?: (promise: Promise<unknown>) => void };
+
+/**
+ * Actor pages for anonymous visitors and search crawlers come from a cached
+ * copy of the whole HTML when there is one (lib/page-cache.ts); everything
+ * else renders as usual.
+ */
+const withPageCache = {
   ...(handler as object),
   async fetch(request: Request, env: unknown, ctx: unknown): Promise<Response> {
-    const { result, entries } = await runWithLedger(() => generated.fetch(request, env, ctx));
-    const value = servedByHeader(entries);
-    if (!value || result.status === 101 || (result as Response & { webSocket?: unknown }).webSocket) return result;
-    const response = new Response(result.body, result);
-    response.headers.append("Server-Timing", value);
-    return response;
+    let plan: ReturnType<typeof pageCachePlan> = null;
+    try {
+      plan = pageCachePlan(request, (env as Env | undefined)?.CF_VERSION_METADATA?.id ?? "");
+    } catch {
+      // Never let the cache stand between a visitor and the page.
+    }
+    const cache = plan ? (globalThis as { caches?: CacheStorage & { default?: Cache } }).caches?.default : undefined;
+    if (!plan || !cache) return render(request, env, ctx);
+
+    const hit = await cache.match(plan.key).catch(() => undefined);
+    if (hit) return servedFromCache(hit);
+
+    const response = await render(request, env, ctx);
+    if (!isStorable(response) || !response.body) return response;
+    // The page streams to the visitor while the other half of the stream fills the cache.
+    const [toVisitor, toCache] = response.body.tee();
+    const store = cache
+      .put(plan.key, new Response(toCache, { status: 200, headers: storedHeaders(response, plan.ttl) }))
+      .catch(() => {});
+    (ctx as Ctx | undefined)?.waitUntil?.(store);
+    const served = new Response(toVisitor, response);
+    served.headers.set("X-Edge-Cache", "MISS");
+    return served;
   },
 };
 
@@ -49,5 +84,5 @@ export default Sentry.withSentry(
     },
     ignoreErrors: SENTRY_IGNORE_ERRORS,
   }),
-  withServedBy,
+  withPageCache,
 );

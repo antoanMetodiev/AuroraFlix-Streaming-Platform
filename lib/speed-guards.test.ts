@@ -49,4 +49,16 @@ describe("speed guards", () => {
     assert.match(read("instrumentation-client.ts"), /integration\.name !== "BrowserSession"/);
     assert.match(read("lib/analytics.ts"), /advanced_disable_feature_flags: true/);
   });
+
+  it("no Sentry replay, no PostHog heatmaps / dead clicks", () => {
+    assert.doesNotMatch(read("instrumentation-client.ts"), /replayIntegration|replaysOnErrorSampleRate/);
+    assert.match(read("lib/analytics.ts"), /enable_heatmaps: false/);
+    assert.match(read("lib/analytics.ts"), /capture_dead_clicks: false/);
+  });
+
+  it("the watching heartbeat is 30 s (pause/resume still go at once)", () => {
+    const code = read("lib/use-watching-presence.ts");
+    assert.match(code, /const HEARTBEAT_MS = 30_000;/);
+    assert.match(code, /if \(position !== undefined && paused\(\) !== lastSentPaused\) push\(\);/);
+  });
 });

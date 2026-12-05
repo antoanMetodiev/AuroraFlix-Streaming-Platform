@@ -41,11 +41,13 @@ function load() {
         cookieless_mode: "always",
         person_profiles: "never",
         capture_pageview: "history_change",
-        // Scroll depth on leaving a page, click heatmaps, rage/dead clicks, Web Vitals.
+        // Scroll depth on leaving a page, clicks, Web Vitals. No heatmaps and
+        // no dead-click tracking (off 2026-12-05): they sent extra batches
+        // through /ingest (a Worker request each) and nobody read them.
         capture_pageleave: true,
         autocapture: true,
-        enable_heatmaps: true,
-        capture_dead_clicks: true,
+        enable_heatmaps: false,
+        capture_dead_clicks: false,
         capture_performance: { web_vitals: true },
         // Sentry already reports errors.
         capture_exceptions: false,

@@ -1,4 +1,4 @@
-import { isLocale, type Locale } from "./dictionary";
+import { isLocale, type Locale } from "./dictionary.ts";
 
 /**
  * Visitor country (ISO 3166 code, from Cloudflare's CF-IPCountry header) →
