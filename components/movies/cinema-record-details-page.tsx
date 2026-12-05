@@ -6,6 +6,7 @@ import { TrailerSection } from "@/components/movies/details/trailer-section";
 import { PlayerSection } from "@/components/movies/details/player-section";
 import { SeriesWatchSection } from "@/components/movies/details/series-watch-section";
 import { SimilarTitlesSection } from "@/components/movies/details/similar-titles-section";
+import { WatchGuideSection } from "@/components/movies/details/watch-guide-section";
 import { TrackLastViewed } from "@/components/movies/details/track-last-viewed";
 import { ScrollToTopOnEnter } from "@/components/movies/details/scroll-to-top-on-enter";
 import { NavSection } from "@/components/movies/details/nav-section";
@@ -64,6 +65,8 @@ export function CinemaRecordDetailsPage({
           <Suspense fallback={null}>
             <FactsSection type={type} tmdbId={record.tmdbId} />
           </Suspense>
+          {/* Our own text about the title, for search engines and people alike. */}
+          <WatchGuideSection record={record} type={type} />
         </NavSection>
 
         {record.trailerURL && (

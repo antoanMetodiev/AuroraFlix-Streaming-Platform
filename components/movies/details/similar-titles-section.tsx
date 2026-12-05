@@ -3,15 +3,13 @@ import { CinemaRecordGrid } from "@/components/movies/cinema-record-grid";
 import { SectionHeading } from "@/components/movies/details/section-heading";
 import { CURATED_CACHE_TTL_S, getMoviesDiscover, getSeriesDiscover } from "@/lib/api";
 import { parseGenres } from "@/lib/genres";
+import { SIMILAR_TOTAL, mixSimilar } from "@/lib/similar-mix";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { translate } from "@/lib/i18n/translate";
 import type { Movie } from "@/types/movie";
 import type { Series } from "@/types/series";
 
 type RecordType = "movie" | "series";
-
-// How many of each type the section shows (movies and series alternate).
-const PER_TYPE = 6;
 
 // Genres of the current title used to look for similar ones — the first are
 // the most characteristic.
@@ -40,21 +38,14 @@ export async function SimilarTitlesSection({ record, type }: { record: Movie | S
     !(candidateType === type && candidate.id === record.id);
 
   const random = seededRandom(record.id);
-  const pickedMovies = mostSimilar(movies.filter(exclude("movie")), genres, random).slice(0, PER_TYPE);
-  const pickedSeries = mostSimilar(series.filter(exclude("series")), genres, random).slice(0, PER_TYPE);
+  const pickedMovies = mostSimilar(movies.filter(exclude("movie")), genres, random).slice(0, SIMILAR_TOTAL);
+  const pickedSeries = mostSimilar(series.filter(exclude("series")), genres, random).slice(0, SIMILAR_TOTAL);
 
-  const records: (Movie | Series)[] = [];
-  const recordTypes: RecordType[] = [];
-  for (let i = 0; i < PER_TYPE; i++) {
-    if (pickedMovies[i]) {
-      records.push(pickedMovies[i]);
-      recordTypes.push("movie");
-    }
-    if (pickedSeries[i]) {
-      records.push(pickedSeries[i]);
-      recordTypes.push("series");
-    }
-  }
+  // Up to 18 cards: movies and series alternate, and whichever has more
+  // fills the rest (a horror film has no horror series to pair with).
+  const mixed = mixSimilar(pickedMovies, pickedSeries);
+  const records = mixed.map((entry) => entry.record);
+  const recordTypes: RecordType[] = mixed.map((entry) => entry.type);
   if (records.length === 0) return null;
 
   return (
