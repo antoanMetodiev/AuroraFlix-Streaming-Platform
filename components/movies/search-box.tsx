@@ -112,7 +112,7 @@ export function SearchBox({ type, onNavigate }: { type: "movie" | "series"; onNa
               {item.posterImgURL && (
                 <span className="relative h-[75px] w-[52px] shrink-0 overflow-hidden rounded-lg shadow-[0_2px_4px_rgba(255,255,255,0.2)]">
                   <FadeInImage
-                    src={tmdbImage(item.posterImgURL, "w342") ?? ""}
+                    src={tmdbImage(item.posterImgURL, "w154") ?? ""}
                     alt=""
                     sizes="52px"
                     className="object-cover"
