@@ -77,7 +77,7 @@ export function NavSearch() {
           ))}
         </div>
 
-        <SearchBox key={type} type={type} onNavigate={() => setIsOpen(false)} />
+        <SearchBox key={type} type={type} focused={isOpen} onNavigate={() => setIsOpen(false)} />
       </div>
     </div>
   );

@@ -235,6 +235,7 @@ export const dictionary = {
   "sections.navLabel": { en: "Page sections", bg: "Секции на страницата" },
 
   "comments.title": { en: "Comments", bg: "Коментари" },
+  "details.overview": { en: "Overview", bg: "Описание" },
   "details.similarTitle": { en: "You may also like", bg: "Може да харесате" },
   "comments.placeholder": { en: "Share your thoughts...", bg: "Сподели мнението си..." },
   "comments.submitAria": { en: "Post comment", bg: "Публикувай коментар" },
@@ -323,9 +324,16 @@ export const dictionary = {
     en: "Subtitles button → Български.",
     bg: "Бутон Субтитри → Български.",
   },
+  // Two short steps, one per line (shown with white-space: pre-line).
   "player.manualSubsSteps": {
-    en: "Subtitles button → Български. For the best quality: Server (top left) → YesMovies.",
-    bg: "Бутон Субтитри → Български. За най-добро качество: Сървър (горе вляво) → YesMovies.",
+    en: "1. Subtitles: Subtitles (CC) button → Български\n2. Quality: Server (top left) → another server",
+    bg: "1. Субтитри: бутон Субтитри (CC) → Български\n2. Качество: Сървър (горе вляво) → друг сървър",
+  },
+  "player.bestQuality": { en: "Best quality", bg: "Най-добро качество" },
+  "player.serverTipTitle": { en: "Bad picture or subtitles out of sync?", bg: "Лоша картина или разминати субтитри?" },
+  "player.serverTip": {
+    en: "Press Server at the top left of the player and pick another one. On new movies the first server is often the weaker one.",
+    bg: "Натисни „Сървър“ горе вляво в плейъра и избери друг. При новите филми първият сървър често е по-слабият.",
   },
   "player.uploadSubsDownload": {
     en: "Download Bulgarian subtitles",

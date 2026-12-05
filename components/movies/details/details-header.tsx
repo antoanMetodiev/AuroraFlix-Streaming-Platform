@@ -2,7 +2,7 @@ import Link from "@/components/ui/link";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { formatReleaseDate } from "@/lib/dates";
 import { parseGenres } from "@/lib/genres";
-import { genreLabel } from "@/lib/i18n/translate";
+import { genreLabel, translate } from "@/lib/i18n/translate";
 import { tmdbImage } from "@/lib/tmdb";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { RatingRing } from "@/components/ui/rating-ring";
@@ -95,7 +95,7 @@ export async function DetailsHeader({ record, type }: { record: Movie | Series; 
           <div className="flex flex-1 flex-col items-start gap-3 sm:pt-2">
             {record.description && (
               <div>
-                <h2 className="text-xs font-bold tracking-widest text-foreground/45 uppercase">Overview</h2>
+                <h2 className="text-xs font-bold tracking-widest text-foreground/45 uppercase">{translate("details.overview", locale)}</h2>
                 <p className="mt-2 max-w-3xl leading-7 text-foreground/80">{description}</p>
               </div>
             )}

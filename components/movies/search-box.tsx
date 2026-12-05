@@ -15,7 +15,7 @@ import { track } from "@/lib/analytics";
 
 type Suggestion = (Movie | Series) & { title: string; posterImgURL?: string | null; releaseDate?: string | null };
 
-export function SearchBox({ type, onNavigate }: { type: "movie" | "series"; onNavigate?: () => void }) {
+export function SearchBox({ type, onNavigate, focused = false }: { type: "movie" | "series"; onNavigate?: () => void; focused?: boolean }) {
   const router = useRouter();
   const { t, locale } = useTranslation();
   const [isNavigating, startNavigation] = useTransition();
@@ -24,6 +24,13 @@ export function SearchBox({ type, onNavigate }: { type: "movie" | "series"; onNa
   const [isSearching, setIsSearching] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // The nav panel stays mounted (it only fades), so autoFocus would fire on
+  // page load: focus when it opens instead, and after a Movies/Series switch.
+  useEffect(() => {
+    if (focused) inputRef.current?.focus({ preventScroll: true });
+  }, [focused]);
 
   useEffect(() => {
     if (!value.trim()) return;
@@ -90,6 +97,7 @@ export function SearchBox({ type, onNavigate }: { type: "movie" | "series"; onNa
               setIsSearching(false);
             }
           }}
+          ref={inputRef}
           onFocus={() => setIsOpen(true)}
           onBlur={() => window.setTimeout(() => setIsOpen(false), 250)}
           autoComplete="off"

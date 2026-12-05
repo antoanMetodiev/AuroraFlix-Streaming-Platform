@@ -2,7 +2,7 @@
 
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { preconnect } from "react-dom";
-import { AudioLines, Captions, History, MonitorPlay, Play, RotateCcw, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
+import { AudioLines, Captions, History, MonitorPlay, Play, RotateCcw, Server, ShieldCheck, SlidersHorizontal, Star, X } from "lucide-react";
 import { Spinner } from "@/components/ui/loader";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { useTranslation } from "@/lib/i18n/locale-context";
@@ -337,6 +337,37 @@ const MANUAL_SUBS_HINT_MS = 15_000;
 
 type ManualSubtitlesHintProps = { variant: "embedmaster" | "vidlink" };
 
+/** EmbedMaster keeps the most viewers past 10 minutes (PostHog, 7 days to
+ *  2026-12-05: 30%, the others 2–13%), so its button says so. */
+const BEST_QUALITY_PLAYER: ProviderId = 5;
+
+/**
+ * Under the player whenever EmbedMaster is picked, and it stays: its first
+ * server is sometimes poor (low quality or subtitles out of sync, mostly on
+ * movies out for about a month), and only its own "Server" button, top left
+ * inside the frame, fixes that — we can't press it from outside. The 15 s
+ * <ManualSubtitlesHint> over the picture was missed (viewers even clicked
+ * the hint itself) and 160 switches a week left EmbedMaster for weaker
+ * players instead.
+ */
+function ServerTip() {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="note"
+      className="mt-3 flex w-full max-w-[80rem] items-start gap-3 rounded-2xl border border-amber-300/25 bg-amber-400/[0.07] p-3 sm:p-4"
+    >
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-300/15 text-amber-200">
+        <Server size={18} aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-white">{t("player.serverTipTitle")}</p>
+        <p className="mt-0.5 text-xs text-white/70 sm:text-sm">{t("player.serverTip")}</p>
+      </div>
+    </div>
+  );
+}
+
 function ManualSubtitlesHint(props: ManualSubtitlesHintProps) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(true);
@@ -357,7 +388,7 @@ function ManualSubtitlesHint(props: ManualSubtitlesHintProps) {
         <Captions size={20} className="mt-0.5 shrink-0 text-emerald-400" />
         <div className="min-w-0">
           <p className="text-sm font-semibold">{t("player.manualSubsTitle")}</p>
-          <p className="mt-0.5 text-xs text-white/75 sm:text-sm">
+          <p className="mt-0.5 text-xs whitespace-pre-line text-white/75 sm:text-sm">
             {t(
               props.variant === "embedmaster"
                 ? "player.manualSubsSteps"
@@ -1463,7 +1494,7 @@ export const PlayerSection = forwardRef<
                         className={isActive ? "text-sky-600" : "text-sky-300"}
                       />
                     )}
-                    {(subtitlesMode || SANDBOXED_PLAYERS.has(provider) || BG_AUDIO_PLAYERS.has(provider)) && (
+                    {(subtitlesMode || SANDBOXED_PLAYERS.has(provider) || BG_AUDIO_PLAYERS.has(provider) || provider === BEST_QUALITY_PLAYER) && (
                       // Small tags stacked on the button's top edge — "no
                       // ads" first, how the subtitles work under it — so the
                       // button itself stays the same size as the others.
@@ -1474,6 +1505,12 @@ export const PlayerSection = forwardRef<
                           <span className="flex items-center gap-0.5 rounded-full bg-sky-400 px-1.5 py-px text-[0.5625rem] leading-tight font-bold tracking-wide whitespace-nowrap text-neutral-950 uppercase shadow-[0_2px_8px_rgba(56,189,248,0.45)]">
                             <AudioLines size={10} />
                             {t("player.bgAudio")}
+                          </span>
+                        )}
+                        {provider === BEST_QUALITY_PLAYER && (
+                          <span className="flex items-center gap-0.5 rounded-full bg-violet-300 px-1.5 py-px text-[0.5625rem] leading-tight font-bold tracking-wide whitespace-nowrap text-neutral-950 uppercase shadow-[0_2px_8px_rgba(196,181,253,0.45)]">
+                            <Star size={10} className="fill-current" />
+                            {t("player.bestQuality")}
                           </span>
                         )}
                         {SANDBOXED_PLAYERS.has(provider) && (
@@ -1702,6 +1739,8 @@ export const PlayerSection = forwardRef<
             </div>
           );
         })()}
+
+        {videoUrl && activePlayer === BEST_QUALITY_PLAYER && player5Url && !isBigView && <ServerTip />}
 
         {videoUrl && (
           <AdblockPrompt />

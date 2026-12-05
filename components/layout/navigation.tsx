@@ -82,7 +82,10 @@ export function Navigation() {
           aria-label={t("nav.androidDownloadAria")}
           title={t("nav.androidOnly")}
           onClick={() => setInstallHelpOpen(true)}
-          className="group relative flex h-9 w-9 items-center justify-center rounded-full border border-[#3DDC84]/35 bg-[#3DDC84]/10 text-[#3DDC84] shadow-[0_0_18px_-6px_rgba(61,220,132,0.7)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#3DDC84]/70 hover:bg-[#3DDC84] hover:text-neutral-900 active:bg-[#3DDC84] active:text-neutral-900"
+          // Not on iPhone / iPad: an APK is no use there. Only iOS WebKit
+          // (every iOS browser) supports -webkit-touch-callout — pure CSS,
+          // so the header doesn't jump after hydration.
+          className="group relative flex h-9 w-9 [@supports(-webkit-touch-callout:none)]:hidden items-center justify-center rounded-full border border-[#3DDC84]/35 bg-[#3DDC84]/10 text-[#3DDC84] shadow-[0_0_18px_-6px_rgba(61,220,132,0.7)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#3DDC84]/70 hover:bg-[#3DDC84] hover:text-neutral-900 active:bg-[#3DDC84] active:text-neutral-900"
         >
           <FaAndroid size={17} />
           <span className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full border border-background bg-[#3DDC84] text-neutral-900">
@@ -226,7 +229,7 @@ export function Navigation() {
             setInstallHelpOpen(true);
           }}
           aria-label={t("nav.androidDownloadAria")}
-          className="mx-1 mt-1 mb-1 flex items-center gap-3 rounded-xl border border-[#3DDC84]/30 bg-[#3DDC84]/10 px-3 py-2.5 transition-colors hover:border-[#3DDC84]/60 hover:bg-[#3DDC84]/15"
+          className="mx-1 mt-1 mb-1 flex items-center gap-3 rounded-xl border border-[#3DDC84]/30 [@supports(-webkit-touch-callout:none)]:hidden bg-[#3DDC84]/10 px-3 py-2.5 transition-colors hover:border-[#3DDC84]/60 hover:bg-[#3DDC84]/15"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3DDC84] text-neutral-900 shadow-[0_0_18px_-4px_rgba(61,220,132,0.7)]">
             <FaAndroid size={19} />
