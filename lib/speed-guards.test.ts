@@ -75,3 +75,10 @@ describe("lazy image reveal", () => {
     }
   });
 });
+
+describe("network logos", () => {
+  it("load eagerly: no shimmer box behind the transparent logos (the user disliked it)", () => {
+    const src = readFileSync(new URL("../components/movies/discover-filters.tsx", import.meta.url), "utf8");
+    assert.doesNotMatch(src, /sizes="120px"\s+loading="lazy"/);
+  });
+});

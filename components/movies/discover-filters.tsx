@@ -391,7 +391,6 @@ export function DiscoverFilters({
                         src={tmdbImage(n.logo, "w300")!}
                         alt=""
                         sizes="120px"
-                        loading="lazy"
                         className={`object-contain transition-all duration-300 ${
                           isActive
                             ? ""
