@@ -63,7 +63,7 @@ const withPageCache = {
     // The page streams to the visitor while the other half of the stream fills the cache.
     const [toVisitor, toCache] = response.body.tee();
     const store = cache
-      .put(plan.key, new Response(toCache, { status: 200, headers: storedHeaders(response, plan.ttl) }))
+      .put(plan.key, new Response(toCache, { status: 200, headers: storedHeaders(response, plan.ttl, plan.tags) }))
       .catch(() => {});
     (ctx as Ctx | undefined)?.waitUntil?.(store);
     const served = new Response(toVisitor, response);

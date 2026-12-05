@@ -12,7 +12,7 @@ function req(path: string, headers: Record<string, string> = {}, method = "GET")
 describe("pageCachePlan", () => {
   it("caches an actor page for people for an hour, per language and deploy", () => {
     const plan = pageCachePlan(req("/actors/nm1500155"), "v1");
-    assert.deepEqual(plan, { key: "https://auroraflix.cloud/__page-cache/v1/bg/people/actors/nm1500155", ttl: PEOPLE_TTL_S });
+    assert.deepEqual(plan, { key: "https://auroraflix.cloud/__page-cache/v1/bg/people/actors/nm1500155", ttl: PEOPLE_TTL_S, tags: ["a:nm1500155", "actors-all"] });
     assert.equal(pageCachePlan(req("/actors/nm1500155", { "cf-ipcountry": "DE" }), "v1")?.key, "https://auroraflix.cloud/__page-cache/v1/en/people/actors/nm1500155");
     assert.equal(pageCachePlan(req("/actors/nm1500155", { cookie: "auroraflix_locale=en" }), "v1")?.key.includes("/en/"), true);
     assert.notEqual(pageCachePlan(req("/actors/nm1500155"), "v2")?.key, plan?.key);
@@ -20,7 +20,7 @@ describe("pageCachePlan", () => {
 
   it("gives search crawlers a week-old copy (in Bulgarian), apart from people's", () => {
     const plan = pageCachePlan(req("/actors/nm1500155", { "user-agent": GOOGLEBOT, "cf-ipcountry": "US" }), "v1");
-    assert.deepEqual(plan, { key: "https://auroraflix.cloud/__page-cache/v1/bg/crawler/actors/nm1500155", ttl: CRAWLER_TTL_S });
+    assert.deepEqual(plan, { key: "https://auroraflix.cloud/__page-cache/v1/bg/crawler/actors/nm1500155", ttl: CRAWLER_TTL_S, tags: ["a:nm1500155", "actors-all"] });
   });
 
   it("renders live for signed-in visitors and right after an order", () => {
@@ -57,6 +57,8 @@ describe("storing and serving", () => {
     assert.equal(headers.get("server-timing"), null);
     assert.equal(headers.get("vary"), null);
     assert.equal(headers.get("cache-control"), "public, max-age=3600");
+    assert.equal(headers.get("cache-tag"), null);
+    assert.equal(storedHeaders(html(), 60, ["a:nm1", "actors-all"]).get("cache-tag"), "a:nm1,actors-all");
   });
 
   it("a hit is marked and never kept by the browser", () => {

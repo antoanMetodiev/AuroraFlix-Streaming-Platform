@@ -12,7 +12,9 @@
  *  - keyed by language (the page is rendered in one) and by the deployed
  *    Worker version: the HTML names this build's JS chunks, which a later
  *    deploy deletes.
- * Search crawlers get a copy up to a week old; people at most an hour old.
+ * Search crawlers get a copy up to a week old, people up to 6 hours; both
+ * carry the actor's cache tag (a:nm…), so a change to the actor, their
+ * translation or their cast credits purges them at once (lib/cache-tags.ts).
  */
 import { hasClerkSession } from "./auth/session-cookie.ts";
 import { detectLocale } from "./i18n/detect-locale.ts";
@@ -25,10 +27,10 @@ const CACHED_PATH = /^\/actors\/nm\d{5,10}$/;
 /** Search engines whose crawl is worth answering from a week-old copy. */
 export const SEARCH_CRAWLER = /googlebot|google-inspectiontool|bingbot|yandex(bot|images)|duckduckbot|applebot|baiduspider|seznambot|petalbot/i;
 
-export const PEOPLE_TTL_S = 60 * 60;
+export const PEOPLE_TTL_S = 6 * 60 * 60;
 export const CRAWLER_TTL_S = 7 * 24 * 60 * 60;
 
-export type PageCachePlan = { key: string; ttl: number };
+export type PageCachePlan = { key: string; ttl: number; tags: string[] };
 
 export function parseCookies(header: string | null): { name: string; value: string }[] {
   if (!header) return [];
@@ -64,6 +66,7 @@ export function pageCachePlan(request: { method: string; url: string; headers: H
   return {
     key: `${url.origin}/__page-cache/${encodeURIComponent(version || "dev")}/${locale}/${crawler ? "crawler" : "people"}${url.pathname}`,
     ttl: crawler ? CRAWLER_TTL_S : PEOPLE_TTL_S,
+    tags: [`a:${url.pathname.slice("/actors/".length)}`, "actors-all"],
   };
 }
 
@@ -78,10 +81,11 @@ export function isStorable(response: Response): boolean {
 }
 
 /** The headers a stored copy keeps: Cache API needs a public max-age; per-request ones go. */
-export function storedHeaders(response: Response, ttl: number): Headers {
+export function storedHeaders(response: Response, ttl: number, tags: string[] = []): Headers {
   const headers = new Headers(response.headers);
   for (const name of ["set-cookie", "server-timing", "x-edge-cache", "vary"]) headers.delete(name);
   headers.set("cache-control", `public, max-age=${ttl}`);
+  if (tags.length) headers.set("cache-tag", tags.join(","));
   return headers;
 }
 
@@ -90,5 +94,6 @@ export function servedFromCache(cached: Response): Response {
   const response = new Response(cached.body, cached);
   response.headers.set("cache-control", "private, no-cache, no-store, max-age=0, must-revalidate");
   response.headers.set("x-edge-cache", "HIT");
+  response.headers.delete("cache-tag");
   return response;
 }

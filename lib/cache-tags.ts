@@ -7,7 +7,9 @@
  *   m:<tmdb> / s:<tmdb>   one movie's / series' details and facts
  *   movies / series       listings, search, trending, counts, title names
  *   movies-all / ...      every entry of that kind (the overflow purge)
- *   actors                actor pages, filmographies, actor suggestions
+ *   a:<imdb>              one actor's page and filmography (a:nm0000138)
+ *   actors                actor suggestions and the sitemap's actor ids
+ *   actors-all            every actor read (the overflow purge)
  *
  * No imports: the node test runner loads it as it is.
  */
@@ -46,7 +48,13 @@ export function cacheTags(path: string, params: URLSearchParams | Record<string,
   }
   if (MOVIE_LISTS.has(head) || head === "search-movies-matching-results") return ["movies", "movies-all"];
   if (SERIES_LISTS.has(head) || head === "search-series-matching-results") return ["series", "series-all"];
-  if (head === "actor" || head === "actors" || head === "suggest-movie-actors" || head === "suggest-series-actors") return ["actors"];
+  if (head === "actor") {
+    // /actor/nm… and /actor/latest-works/nm…: only that actor's changes purge it
+    // (a translation backfill touching other actors no longer does).
+    const imdb = clean.split("/").find((part) => /^nm\d{1,12}$/.test(part));
+    return imdb ? [`a:${imdb}`, "actors-all"] : ["actors", "actors-all"];
+  }
+  if (head === "actors" || head === "suggest-movie-actors" || head === "suggest-series-actors") return ["actors", "actors-all"];
   // Anything else cached later: purged with either catalog.
   return ["movies-all", "series-all"];
 }
@@ -56,4 +64,4 @@ export const cacheTagHeader = (tags: string[]) => tags.join(",");
 
 /** A tag the purge endpoint accepts: what cacheTags() makes, nothing else. */
 export const isValidTag = (tag: unknown): tag is string =>
-  typeof tag === "string" && /^(?:[ms]:\d{1,12}|movies|series|movies-all|series-all|actors)$/.test(tag);
+  typeof tag === "string" && /^(?:[ms]:\d{1,12}|a:nm\d{1,12}|movies|series|movies-all|series-all|actors|actors-all)$/.test(tag);

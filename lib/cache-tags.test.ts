@@ -33,9 +33,16 @@ describe("cacheTags", () => {
     }
   });
 
-  it("actor reads carry the actors tag", () => {
-    for (const path of ["/actor/nm3918035", "/actor/latest-works/nm3918035", "actor/nm1", "/actors/sitemap-ids", "suggest-movie-actors", "suggest-series-actors"]) {
-      assert.deepEqual(cacheTags(path), ["actors"], path);
+  it("an actor page and filmography carry that actor's own tag", () => {
+    assert.deepEqual(cacheTags("/actor/nm3918035"), ["a:nm3918035", "actors-all"]);
+    assert.deepEqual(cacheTags("/actor/latest-works/nm3918035"), ["a:nm3918035", "actors-all"]);
+    assert.deepEqual(cacheTags("actor/nm1"), ["a:nm1", "actors-all"]);
+    assert.deepEqual(cacheTags("actor/not-an-id"), ["actors", "actors-all"]);
+  });
+
+  it("actor suggestions and sitemap ids carry the actors tag", () => {
+    for (const path of ["/actors/sitemap-ids", "suggest-movie-actors", "suggest-series-actors"]) {
+      assert.deepEqual(cacheTags(path), ["actors", "actors-all"], path);
     }
   });
 
@@ -55,10 +62,10 @@ describe("cacheTags", () => {
 
 describe("isValidTag", () => {
   it("accepts exactly the tags the database triggers send", () => {
-    for (const tag of ["m:1", "s:70523", "movies", "series", "movies-all", "series-all", "actors"]) assert.ok(isValidTag(tag), tag);
+    for (const tag of ["m:1", "s:70523", "a:nm3918035", "movies", "series", "movies-all", "series-all", "actors", "actors-all"]) assert.ok(isValidTag(tag), tag);
   });
   it("rejects anything else", () => {
-    for (const tag of ["", "m:", "m:abc", "x:1", "Movies", "movies,series", "*", "m:1 ", 1, null, "m:1234567890123"]) assert.ok(!isValidTag(tag), String(tag));
+    for (const tag of ["", "m:", "m:abc", "x:1", "Movies", "movies,series", "*", "m:1 ", 1, null, "m:1234567890123", "a:1", "a:nm", "a:tt123", "a:nm1x"]) assert.ok(!isValidTag(tag), String(tag));
   });
 });
 
@@ -82,8 +89,8 @@ describe("every cached path is tagged", () => {
 
   it("the Go triggers' tag names match", () => {
     const go = readFileSync(new URL("../../lumo-movies-svc/internal/cachepurge/triggers.go", import.meta.url), "utf8");
-    for (const name of ["'movies'", "'series'", "'actors'", "kind || ':' || tmdb"]) assert.ok(go.includes(name), `triggers.go lacks ${name}`);
+    for (const name of ["'movies'", "'series'", "'actors'", "kind || ':' || tmdb", "('a:' || imdb)"]) assert.ok(go.includes(name), `triggers.go lacks ${name}`);
     const batcher = readFileSync(new URL("../../lumo-movies-svc/internal/cachepurge/batcher.go", import.meta.url), "utf8");
-    for (const name of ['"movies-all"', '"series-all"']) assert.ok(batcher.includes(name), `batcher.go lacks ${name}`);
+    for (const name of ['"movies-all"', '"series-all"', '"actors-all"']) assert.ok(batcher.includes(name), `batcher.go lacks ${name}`);
   });
 });

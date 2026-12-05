@@ -42,7 +42,9 @@ export const CURATED_CACHE_TTL_S = 30 * 60;
  * so it's only how long other visitors may wait to see a new arrival on a
  * page nobody has refreshed.
  */
-const LISTING_CACHE_TTL_S = 5 * 60;
+// An hour (5 min until 2026-12-05): the catalog triggers purge the lists at
+// once when a title is added, removed or something on its card changes.
+const LISTING_CACHE_TTL_S = 60 * 60;
 
 /**
  * Details of one movie / series (with its episodes and cast) and the search
@@ -52,10 +54,11 @@ const LISTING_CACHE_TTL_S = 5 * 60;
  * it within this long. The most visited pages, so the biggest saving on the
  * Render gateway and the Aiven connection limits.
  */
-const DETAIL_CACHE_TTL_S = 10 * 60;
+// An hour (10 min until 2026-12-05): any change to the title purges m:/s:<id>.
+const DETAIL_CACHE_TTL_S = 60 * 60;
 
-/** Actor pages and their filmographies: change only when the actor crawler runs. */
-const ACTOR_CACHE_TTL_S = 60 * 60;
+/** Actor pages and their filmographies: purged per actor (a:<imdb>) when they change. */
+const ACTOR_CACHE_TTL_S = 6 * 60 * 60;
 
 /** The facts panel (budget, crew, social pages) — straight from TMDB, rarely changes. */
 const FACTS_CACHE_TTL_S = 24 * 60 * 60;

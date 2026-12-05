@@ -17,8 +17,8 @@ import { cacheTagHeader, cacheTags } from "@/lib/cache-tags";
 const CACHEABLE: [RegExp, number][] = [
   [/^(search-movies-matching-results|search-series-matching-results)\//, 5 * 60],
   [/^(suggest-movie-actors|suggest-series-actors)$/, 60 * 60],
-  [/^(get-movie-details|get-series-details|get-movie-titles|get-series-titles)$/, 10 * 60],
-  [/^actor\//, 60 * 60],
+  [/^(get-movie-details|get-series-details|get-movie-titles|get-series-titles)$/, 60 * 60],
+  [/^actor\//, 6 * 60 * 60],
 ];
 
 /**
