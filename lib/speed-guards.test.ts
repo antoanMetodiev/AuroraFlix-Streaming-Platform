@@ -66,7 +66,8 @@ describe("speed guards", () => {
 describe("lazy image reveal", () => {
   it("the server HTML never hides an image (it would stay invisible until hydration)", () => {
     const hook = readFileSync(new URL("./use-image-reveal.ts", import.meta.url), "utf8");
-    assert.match(hook, /useState<RevealState \| "idle">\(enabled \? "idle" : "shown"\)/);
+    assert.match(hook, /useState<State>\(enabled \? "idle" : "shown"\)/);
+    assert.match(hook, /state === "blur" \? "opacity-0"/);
   });
 
   it("FadeInImage and the poster card use it", () => {

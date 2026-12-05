@@ -873,7 +873,7 @@ html {
   text-underline-offset: 3px;
 }
 
-/* Lazy images (lib/use-image-reveal.ts), like the app's AuroraImage: a faint
+/* Lazy images (lib/use-image-reveal.ts): a faint
    light band sweeping a dark tile while the image downloads, then a 0.45 s
    fade (auroraEase). Only when someone watches it load; cached images just
    appear. */
@@ -895,11 +895,12 @@ html {
 @keyframes img-in {
   from {
     opacity: 0;
+    filter: blur(10px);
   }
 }
 
 .animate-img-in {
-  animation: img-in 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: img-in 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
