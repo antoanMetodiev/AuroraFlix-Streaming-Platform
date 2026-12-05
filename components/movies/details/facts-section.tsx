@@ -1,5 +1,6 @@
 import { Clapperboard, Globe, Languages, TrendingUp, Tv, Wallet, type LucideIcon } from "lucide-react";
 import { FaFacebook, FaImdb, FaInstagram, FaTiktok, FaXTwitter, FaYoutube } from "react-icons/fa6";
+import { BRAND_CHIP, CHIP_BASE, type ChipBrand } from "@/lib/brand-chips";
 import { SectionHeading } from "@/components/movies/details/section-heading";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { getRecordFacts } from "@/lib/api";
@@ -40,18 +41,18 @@ function initials(name: string) {
     .join("");
 }
 
-type Page = { href: string; label: string; Icon: React.ComponentType<{ size?: number }> };
+type Page = { href: string; label: string; Icon: React.ComponentType<{ size?: number; className?: string }>; brand: ChipBrand };
 
 function officialPages(facts: RecordFacts, locale: Locale): Page[] {
   const pages: (Page | null)[] = [
-    facts.homepage ? { href: facts.homepage, label: translate("facts.homepage", locale), Icon: Globe } : null,
-    facts.imdbId ? { href: `https://www.imdb.com/title/${facts.imdbId}/`, label: "IMDb", Icon: FaImdb } : null,
-    facts.facebookId ? { href: `https://www.facebook.com/${facts.facebookId}`, label: "Facebook", Icon: FaFacebook } : null,
-    facts.instagramId ? { href: `https://www.instagram.com/${facts.instagramId}/`, label: "Instagram", Icon: FaInstagram } : null,
-    facts.twitterId ? { href: `https://x.com/${facts.twitterId}`, label: "X", Icon: FaXTwitter } : null,
-    facts.tiktokId ? { href: `https://www.tiktok.com/@${facts.tiktokId}`, label: "TikTok", Icon: FaTiktok } : null,
+    facts.homepage ? { href: facts.homepage, label: translate("facts.homepage", locale), Icon: Globe, brand: "homepage" } : null,
+    facts.imdbId ? { href: `https://www.imdb.com/title/${facts.imdbId}/`, label: "IMDb", Icon: FaImdb, brand: "imdb" } : null,
+    facts.facebookId ? { href: `https://www.facebook.com/${facts.facebookId}`, label: "Facebook", Icon: FaFacebook, brand: "facebook" } : null,
+    facts.instagramId ? { href: `https://www.instagram.com/${facts.instagramId}/`, label: "Instagram", Icon: FaInstagram, brand: "instagram" } : null,
+    facts.twitterId ? { href: `https://x.com/${facts.twitterId}`, label: "X", Icon: FaXTwitter, brand: "x" } : null,
+    facts.tiktokId ? { href: `https://www.tiktok.com/@${facts.tiktokId}`, label: "TikTok", Icon: FaTiktok, brand: "tiktok" } : null,
     facts.youtubeId
-      ? { href: `https://www.youtube.com/${facts.youtubeId.startsWith("@") ? facts.youtubeId : `@${facts.youtubeId}`}`, label: "YouTube", Icon: FaYoutube }
+      ? { href: `https://www.youtube.com/${facts.youtubeId.startsWith("@") ? facts.youtubeId : `@${facts.youtubeId}`}`, label: "YouTube", Icon: FaYoutube, brand: "youtube" }
       : null,
   ];
   return pages.filter((page): page is Page => page !== null);
@@ -154,15 +155,9 @@ export async function FactsSection({ type, tmdbId }: { type: "movie" | "series";
 
       {pages.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          {pages.map(({ href, label, Icon }) => (
-            <a
-              key={href}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-foreground/80 transition-all duration-300 hover:-translate-y-0.5 hover:border-white hover:bg-white hover:text-neutral-900"
-            >
-              <Icon size={15} />
+          {pages.map(({ href, label, Icon, brand }) => (
+            <a key={href} href={href} target="_blank" rel="noopener noreferrer nofollow" className={`${CHIP_BASE} ${BRAND_CHIP[brand].chip}`}>
+              <Icon size={15} className={`transition-colors duration-300 ${BRAND_CHIP[brand].icon}`} />
               {label}
             </a>
           ))}

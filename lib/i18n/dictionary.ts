@@ -307,7 +307,6 @@ export const dictionary = {
   "player.bgSubtitles": { en: "Bulgarian subtitles", bg: "Български субтитри" },
   "player.noAds": { en: "No ads", bg: "Без реклами" },
   "player.bgAudio": { en: "BG audio", bg: "БГ аудио" },
-  "card.trendingRank": { en: "#{rank} today", bg: "№{rank} днес" },
   "player.noAdsDetail": {
     en: "No pop-ups and no redirects to other sites — just the movie.",
     bg: "Без изскачащи прозорци и пренасочвания към други сайтове — само филмът.",
@@ -685,8 +684,8 @@ export const dictionary = {
   "empty.resultsDesc": { en: "Try other filters, or order the title and we'll add it.", bg: "Пробвай с други филтри или поръчай заглавието и ще го добавим." },
   "empty.clearFilters": { en: "Clear filters", bg: "Изчисти филтрите" },
   "empty.orderTitle": { en: "Order a title", bg: "Поръчай заглавие" },
-  "carousel.checkForMoreWith": { en: "Check for more movies with", bg: "Провери за още филми с" },
-  "carousel.checkForMoreGeneric": { en: "Check for more movies with this actor", bg: "Провери за още филми с този актьор" },
+  "carousel.checkForMoreWith": { en: "Check for more movies & series with", bg: "Провери за още филми и сериали с" },
+  "carousel.checkForMoreGeneric": { en: "Check for more movies & series with this actor", bg: "Провери за още филми и сериали с този актьор" },
   "carousel.checkingStarted": { en: "Checking started.. try again in", bg: "Проверката започна.. опитай пак след" },
   "carousel.scrollLeft": { en: "Scroll left", bg: "Превърти наляво" },
   "carousel.scrollRight": { en: "Scroll right", bg: "Превърти надясно" },

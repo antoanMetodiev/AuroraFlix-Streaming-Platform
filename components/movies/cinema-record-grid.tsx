@@ -24,15 +24,12 @@ export function CinemaRecordGrid({
   records,
   type,
   recordTypes,
-  trendingRanks,
   adminSources,
 }: {
   records: (Movie | Series)[];
   type: "movie" | "series";
   /** Per-record types for a mixed movies + series grid (same order as records); falls back to type. */
   recordTypes?: ("movie" | "series")[];
-  /** Today's trending position by TMDB id (lib/trending-ranks.ts) — the "№3 днес" badge. */
-  trendingRanks?: Record<string, number>;
   /** Admin list: the subtitle sources already known (else fetched for the admin). */
   adminSources?: Record<string, string | SeriesSourceCounts>;
 }) {
@@ -89,7 +86,6 @@ export function CinemaRecordGrid({
             record={record}
             type={recordTypes?.[index] ?? type}
             eager={index < EAGER_POSTERS}
-            trendingRank={trendingRanks?.[idOf(record, recordTypes?.[index] ?? type)]}
             adminBadge={adminBadges[idOf(record, recordTypes?.[index] ?? type)]}
           />
         </div>

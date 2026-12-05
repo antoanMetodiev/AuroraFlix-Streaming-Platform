@@ -5,11 +5,14 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { CalendarDays, Cake, Clapperboard, Flame, MapPin, Maximize2, Search, Sparkles, Tv, X } from "lucide-react";
 import { FaFacebook, FaImdb, FaInstagram, FaXTwitter } from "react-icons/fa6";
+import { BRAND_CHIP, CHIP_BASE, type ChipBrand } from "@/lib/brand-chips";
 import { BlurredPageBackdrop } from "@/components/movies/details/details-background";
 import { hrefFor, type WorkCardItem } from "@/components/media/work-carousel";
 import { FullScreenLoader, Spinner } from "@/components/ui/loader";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { RatingRing } from "@/components/ui/rating-ring";
+import { PagerButtons } from "@/components/movies/pagination-controls";
+import { clampPage, pageCount, pageItems } from "@/lib/paginate";
 import { consumePendingActor } from "@/lib/actor-session";
 import { getActorClient, getActorLatestWorksClient, requestMoreMoviesForActor } from "@/lib/api-public";
 import { markCatalogFresh } from "@/lib/fresh-catalog";
@@ -34,6 +37,8 @@ const COOLDOWN_MS = 3 * 60 * 1000;
 const BIO_PREVIEW_CHARS = 520;
 /** One full filmography row at the widest breakpoint loads at once; the rest as they near the screen. */
 const EAGER_POSTERS = 6;
+/** A long filmography (Robert Pattinson: 60+) is paged, this many cards a page. */
+const FILMOGRAPHY_PAGE_SIZE = 20;
 
 type Filter = "all" | "movies" | "series";
 
@@ -183,11 +188,11 @@ export function ActorDetailsView({
     Number.isFinite(popularity) && popularity > 0 ? { Icon: Flame, label: t("actor.statPopularity"), value: popularity.toFixed(1) } : null,
   ].filter((stat): stat is { Icon: typeof Cake; label: string; value: string } => stat !== null);
   const socials = [
-    actor.imdbId ? { href: `https://www.imdb.com/name/${actor.imdbId}/`, label: "IMDb", Icon: FaImdb } : null,
-    actor.instagramUsername ? { href: `https://www.instagram.com/${actor.instagramUsername}`, label: "Instagram", Icon: FaInstagram } : null,
-    actor.twitterUsername ? { href: `https://x.com/${actor.twitterUsername}`, label: "X", Icon: FaXTwitter } : null,
-    actor.facebookUsername ? { href: `https://www.facebook.com/${actor.facebookUsername}`, label: "Facebook", Icon: FaFacebook } : null,
-  ].filter((social): social is { href: string; label: string; Icon: typeof FaImdb } => social !== null);
+    actor.imdbId ? { href: `https://www.imdb.com/name/${actor.imdbId}/`, label: "IMDb", Icon: FaImdb, brand: "imdb" as ChipBrand } : null,
+    actor.instagramUsername ? { href: `https://www.instagram.com/${actor.instagramUsername}`, label: "Instagram", Icon: FaInstagram, brand: "instagram" as ChipBrand } : null,
+    actor.twitterUsername ? { href: `https://x.com/${actor.twitterUsername}`, label: "X", Icon: FaXTwitter, brand: "x" as ChipBrand } : null,
+    actor.facebookUsername ? { href: `https://www.facebook.com/${actor.facebookUsername}`, label: "Facebook", Icon: FaFacebook, brand: "facebook" as ChipBrand } : null,
+  ].filter((social): social is { href: string; label: string; Icon: typeof FaImdb; brand: ChipBrand } => social !== null);
   const biography = actor.biography?.trim() ?? "";
   const bioIsLong = biography.length > BIO_PREVIEW_CHARS;
 
@@ -258,15 +263,9 @@ export function ActorDetailsView({
 
           {socials.length > 0 && (
             <div className="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start">
-              {socials.map(({ href, label, Icon }) => (
-                <a
-                  key={href}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-semibold text-foreground/80 transition-all duration-300 hover:-translate-y-0.5 hover:border-white hover:bg-white hover:text-neutral-900"
-                >
-                  <Icon size={15} />
+              {socials.map(({ href, label, Icon, brand }) => (
+                <a key={href} href={href} target="_blank" rel="noopener noreferrer nofollow" className={`${CHIP_BASE} ${BRAND_CHIP[brand].chip}`}>
+                  <Icon size={15} className={`transition-colors duration-300 ${BRAND_CHIP[brand].icon}`} />
                   {label}
                 </a>
               ))}
@@ -332,6 +331,21 @@ function Filmography({
   actorImdbId?: string | null;
 }) {
   const { t, locale } = useTranslation();
+  // Paged in place; back to page 1 whenever the filter or the search changes.
+  const [page, setPage] = useState(1);
+  const [pagedFor, setPagedFor] = useState(`${filter}|${query}`);
+  if (pagedFor !== `${filter}|${query}`) {
+    setPagedFor(`${filter}|${query}`);
+    setPage(1);
+  }
+  const sectionRef = useRef<HTMLElement>(null);
+  const currentPage = clampPage(page, shown.length, FILMOGRAPHY_PAGE_SIZE);
+  const totalPages = pageCount(shown.length, FILMOGRAPHY_PAGE_SIZE);
+  const pageWorks = pageItems(shown, currentPage, FILMOGRAPHY_PAGE_SIZE);
+  const goToPage = (next: number) => {
+    setPage(next);
+    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const tabs = [
     { value: "all" as const, label: t("actor.filterAll"), count: counts.all, Icon: Sparkles },
     { value: "movies" as const, label: t("nav.movies"), count: counts.movies, Icon: Clapperboard },
@@ -339,7 +353,7 @@ function Filmography({
   ];
 
   return (
-    <section className="mx-auto max-w-[100rem] px-4 pb-20 sm:px-6 lg:px-8">
+    <section ref={sectionRef} className="mx-auto max-w-[100rem] scroll-mt-24 px-4 pb-20 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:mb-8">
         <div className="flex items-center gap-3">
           <span className="h-6 w-1 shrink-0 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.45)]" />
@@ -407,7 +421,7 @@ function Filmography({
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-          {shown.map((work, index) => {
+          {pageWorks.map((work, index) => {
             const rating = Number(work.tmdbRating);
             const poster = tmdbImage(work.posterURL, "w500");
             return (
@@ -437,6 +451,7 @@ function Filmography({
           })}
         </div>
       )}
+      {works !== null && <PagerButtons currentPage={currentPage} totalPages={totalPages} onPage={goToPage} />}
     </section>
   );
 }

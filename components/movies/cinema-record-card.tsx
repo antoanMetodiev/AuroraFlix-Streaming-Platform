@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Film, Flame, Play, Tv, Volume2 } from "lucide-react";
+import { Film, Play, Tv, Volume2 } from "lucide-react";
 import { tmdbImage, getMovieSlug, getMovieId } from "@/lib/tmdb";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { getRatingColor } from "@/components/ui/rating-ring";
@@ -25,15 +25,12 @@ export function CinemaRecordCard({
   record,
   type,
   eager = false,
-  trendingRank,
   adminBadge,
 }: {
   record: Movie | Series;
   type: "movie" | "series";
   /** Load the poster right away — for the first row; the rest load as they near the screen. */
   eager?: boolean;
-  /** Today's trending position, if it's in the top list — shown as a "№3 днес" badge. */
-  trendingRank?: number;
   /** Admin only: where the subtitles came from. */
   adminBadge?: AdminBadge;
 }) {
@@ -210,14 +207,8 @@ export function CinemaRecordCard({
             </div>
           )}
 
-          {/* Top-left badges, stacked: today's trending position, then BG audio. */}
+          {/* Top-left badge: BG audio. */}
           <div className="absolute top-2 left-2 flex flex-col items-start gap-1 sm:top-2.5 sm:left-2.5">
-            {trendingRank !== undefined && (
-              <div className="flex items-center gap-1 rounded-full border border-amber-300/40 bg-gradient-to-r from-amber-500/90 to-rose-500/90 px-1.5 py-0.5 text-[0.625rem] font-bold text-white tabular-nums shadow-[0_0_12px_rgba(251,146,60,0.45)] sm:px-2 sm:py-1 sm:text-xs">
-                <Flame size={11} className="shrink-0 fill-current sm:size-3" />
-                {t("card.trendingRank", { rank: trendingRank })}
-              </div>
-            )}
             {"hasBgAudio" in record && record.hasBgAudio && (
               <div className="flex items-center gap-1 rounded-full border border-sky-400/35 bg-black/75 px-1.5 py-0.5 text-[0.625rem] font-bold text-white shadow-[0_0_10px_rgba(56,189,248,0.25)] sm:px-2 sm:py-1 sm:text-xs">
                 <Volume2 size={11} className="shrink-0 text-sky-400 sm:size-3" />

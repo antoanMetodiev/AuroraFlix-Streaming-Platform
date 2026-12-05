@@ -16,7 +16,6 @@ import {
   searchSeries,
   type SortOption,
 } from "@/lib/api";
-import { getTrendingRanks } from "@/lib/trending-ranks";
 import { AdminSubtitleResults } from "@/components/movies/admin-subtitle-results";
 import type { SubtitleSourceFilter } from "@/lib/subtitle-source";
 import type { Movie } from "@/types/movie";
@@ -116,10 +115,6 @@ async function CinemaRecordResults({
 }) {
   let records: (Movie | Series)[];
   let totalPages: number;
-  // Started first, awaited last: the same cached trending calls the homepage
-  // makes, so it doesn't hold the results up.
-  const trendingRanks = getTrendingRanks(type);
-
   if (searchTitle) {
     // The search endpoint returns every match in one call, so pagination is
     // applied in-memory here instead of round-tripping to the backend again.
@@ -164,7 +159,7 @@ async function CinemaRecordResults({
       {searchTitle && records.length === 0 && page === 1 ? (
         <AutoOrderNotice type={type} query={searchTitle} />
       ) : (
-        <CinemaRecordGrid records={records} type={type} trendingRanks={await trendingRanks} />
+        <CinemaRecordGrid records={records} type={type} />
       )}
       <PaginationControls currentPage={page} totalPages={totalPages} basePath={basePath} extraQuery={filterQuery.toString()} />
     </>

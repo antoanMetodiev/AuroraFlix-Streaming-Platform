@@ -80,6 +80,7 @@ export async function checkForNewEpisodes(id: string, title: string) {
   });
 }
 
+/** The actor's movies and series both (the gateway asks both generators; the path name is historic). */
 export async function requestMoreMoviesForActor(imdbId: string) {
   await fetch(`${PROXY_BASE_URL}/add-movies-by-actor/${encodeURIComponent(imdbId)}`, { method: "POST" });
 }
