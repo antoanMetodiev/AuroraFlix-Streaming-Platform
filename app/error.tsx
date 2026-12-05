@@ -1,6 +1,6 @@
 "use client"; // Error boundaries must be Client Components
 
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@sentry/core";
 import { useEffect } from "react";
 import { StatusPage } from "@/components/layout/status-page";
 

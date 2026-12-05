@@ -2,7 +2,7 @@
 // test commit
 
 import Link from "@/components/ui/link";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@sentry/core";
 import { useEffect, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n/dictionary";
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/locale-cookie";
