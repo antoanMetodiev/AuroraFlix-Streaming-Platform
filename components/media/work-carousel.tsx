@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { tmdbImage, getMovieSlug } from "@/lib/tmdb";
 import { FadeInImage } from "@/components/ui/fade-in-image";
 import { RatingRing } from "@/components/ui/rating-ring";

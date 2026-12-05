@@ -1,7 +1,7 @@
 "use client"; // Error boundaries must be Client Components 
 // test commit
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import * as Sentry from "@sentry/nextjs";
 import { useEffect, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n/dictionary";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { NAV_LINKS, isLinkActive } from "@/components/layout/nav-links";
 import { useTranslation } from "@/lib/i18n/locale-context";

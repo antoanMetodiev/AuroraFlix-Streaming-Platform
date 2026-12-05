@@ -1,7 +1,7 @@
 "use client";
 
 import { EmptyIllustration } from "@/components/ui/empty-illustration";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CinemaRecordCard } from "@/components/movies/cinema-record-card";
 import { useInViewOnce } from "@/lib/use-in-view-once";
 import { useTranslation } from "@/lib/i18n/locale-context";
@@ -25,6 +25,7 @@ export function CinemaRecordGrid({
   type,
   recordTypes,
   adminSources,
+  aboveFold = false,
 }: {
   records: (Movie | Series)[];
   type: "movie" | "series";
@@ -32,9 +33,21 @@ export function CinemaRecordGrid({
   recordTypes?: ("movie" | "series")[];
   /** Admin list: the subtitle sources already known (else fetched for the admin). */
   adminSources?: Record<string, string | SeriesSourceCounts>;
+  /**
+   * The grid is the page's main content (the /movies and /series listings):
+   * the cards animate in from the server HTML on first paint, and the first
+   * row of posters loads at high priority (they are the LCP). Off ("Similar
+   * titles" at the bottom of a details page): cards wait to be scrolled into
+   * view and every poster loads lazily, so none competes with the banner.
+   */
+  aboveFold?: boolean;
 }) {
   const { t } = useTranslation();
-  const { ref, inView } = useInViewOnce<HTMLElement>(0.05);
+  const { ref, inView: scrolledTo } = useInViewOnce<HTMLElement>(0.05);
+  // Above the fold there is no waiting for hydration + IntersectionObserver:
+  // the CSS animation runs from the first paint. (It used to keep the
+  // listing's posters invisible until the JS had loaded, holding back LCP.)
+  const inView = aboveFold || scrolledTo;
   const idOf = (record: Movie | Series, recordType: "movie" | "series") => (recordType === "movie" ? getMovieId(record) : (record.tmdbId ?? ""));
   // Admin only (nothing is fetched for anyone else): where each title's
   // subtitles came from. Single-type grids only — the ids are per service.
@@ -85,7 +98,7 @@ export function CinemaRecordGrid({
           <CinemaRecordCard
             record={record}
             type={recordTypes?.[index] ?? type}
-            eager={index < EAGER_POSTERS}
+            eager={aboveFold && index < EAGER_POSTERS}
             adminBadge={adminBadges[idOf(record, recordTypes?.[index] ?? type)]}
           />
         </div>

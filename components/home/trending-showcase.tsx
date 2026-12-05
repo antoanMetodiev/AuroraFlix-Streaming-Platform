@@ -8,7 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Flame, Star } from "lucide-react";
 import { tmdbImage } from "@/lib/tmdb";
 import { useInView } from "@/lib/use-in-view";

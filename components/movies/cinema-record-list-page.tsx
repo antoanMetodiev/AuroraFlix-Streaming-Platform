@@ -79,7 +79,9 @@ export function CinemaRecordListPage({
           ) : (
           <Suspense
             key={`${type}-${genre ?? ""}-${year ?? ""}-${actor ?? ""}-${network ?? ""}-${sort ?? ""}-${bgAudio ? "bg" : ""}-${searchTitle ?? ""}-${currentPage}`}
-            fallback={<Loader className="min-h-[40vh]" />}
+            // Screen-high with the spinner near the top: the genre links and
+            // footer below stay off screen, so nothing jumps when the results land.
+            fallback={<Loader className="min-h-[100svh] justify-start! pt-[18vh]!" />}
           >
             <CinemaRecordResults type={type} genre={genre} year={year} actor={actor} network={network} sort={sort} bgAudio={bgAudio} searchTitle={searchTitle} page={currentPage} />
           </Suspense>
@@ -159,7 +161,7 @@ async function CinemaRecordResults({
       {searchTitle && records.length === 0 && page === 1 ? (
         <AutoOrderNotice type={type} query={searchTitle} />
       ) : (
-        <CinemaRecordGrid records={records} type={type} />
+        <CinemaRecordGrid records={records} type={type} aboveFold />
       )}
       <PaginationControls currentPage={page} totalPages={totalPages} basePath={basePath} extraQuery={filterQuery.toString()} />
     </>

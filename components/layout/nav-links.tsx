@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { Clapperboard, Home, LibraryBig, ListVideo, Mail, PlusCircle, Tv } from "lucide-react";

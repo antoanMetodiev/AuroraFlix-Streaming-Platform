@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Film, Star, Tv } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { WatchingPlayback } from "@/components/friends/watching-playback";

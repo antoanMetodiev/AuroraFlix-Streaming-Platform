@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { EmptyIllustration } from "@/components/ui/empty-illustration";
 import { ArrowDownWideNarrow, Bookmark, Clapperboard, Heart, Search, Sparkles, Star, Tv, X } from "lucide-react";
 import { Loader } from "@/components/ui/loader";

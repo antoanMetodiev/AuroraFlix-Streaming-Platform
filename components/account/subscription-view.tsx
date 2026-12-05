@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CreditCard } from "lucide-react";
 import { useUser } from "@/lib/auth";
 import { Loader } from "@/components/ui/loader";

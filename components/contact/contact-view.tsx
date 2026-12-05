@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Check, CircleAlert, Lock, Mail, MessageCircle, Send, ShieldCheck, Sparkles, ThumbsDown, User } from "lucide-react";
 import { useLocale } from "@/lib/i18n/locale-context";
 import type { Locale } from "@/lib/i18n/dictionary";

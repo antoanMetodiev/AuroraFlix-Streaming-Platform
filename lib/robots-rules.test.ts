@@ -14,7 +14,7 @@ describe("robotsRules", () => {
     const blocked = robotsRules().find((r) => Array.isArray(r.userAgent));
     assert.ok(blocked);
     assert.equal(blocked.disallow, "/");
-    assert.ok((blocked.userAgent as string[]).includes("SemrushBot"));
+    for (const bot of ["SemrushBot", "AhrefsBot", "MJ12bot"]) assert.ok((blocked.userAgent as string[]).includes(bot), bot);
   });
 
   it("never blocks a search engine", () => {

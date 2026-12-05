@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { Bookmark, Eye, Heart, ListPlus, ListVideo, Play, UserPlus, Users } from "lucide-react";
 import { getMovieSlug, tmdbImage } from "@/lib/tmdb";

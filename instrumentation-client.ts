@@ -16,6 +16,10 @@ if (SENTRY_DSN) {
     tunnel: SENTRY_TUNNEL,
     dataCollection: SENTRY_DATA_COLLECTION,
     tracesSampleRate: 0.1,
+    // No "release health" sessions: they sent an envelope on every page load
+    // and navigation (~1 800 Worker requests a day through /monitoring) for
+    // crash-free-rate numbers nobody looks at. Errors and traces still go.
+    integrations: (defaults) => defaults.filter((integration) => integration.name !== "BrowserSession"),
     // Only our own code — not extensions, injected scripts or the players' iframes.
     allowUrls: [/^https?:\/\/(www\.)?auroraflix\.cloud\//, /^https?:\/\/localhost(:\d+)?\//, /^\/_next\//],
     ignoreErrors: SENTRY_IGNORE_ERRORS,

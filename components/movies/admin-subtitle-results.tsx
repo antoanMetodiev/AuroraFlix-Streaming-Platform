@@ -71,7 +71,7 @@ export function AdminSubtitleResults({ type, kind, page }: { type: "movie" | "se
       {state.status === "error" && <p className="px-4 py-24 text-center text-foreground/55">Услугата за субтитри не отговори (може би се събужда). Опитай пак след малко.</p>}
       {state.status === "ok" && (
         <>
-          <CinemaRecordGrid records={state.data.records} type={type} adminSources={state.data.sources} />
+          <CinemaRecordGrid records={state.data.records} type={type} adminSources={state.data.sources} aboveFold />
           <PaginationControls currentPage={page} totalPages={state.data.totalPages} basePath={listPath} extraQuery={`subs=${kind}`} />
         </>
       )}

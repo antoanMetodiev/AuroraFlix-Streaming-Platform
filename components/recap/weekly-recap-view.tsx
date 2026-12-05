@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Check, ChevronLeft, ChevronRight, Clapperboard, Flame, Moon, Play, Share2, Star } from "lucide-react";
 import { EmptyIllustration } from "@/components/ui/empty-illustration";
 import { Loader } from "@/components/ui/loader";

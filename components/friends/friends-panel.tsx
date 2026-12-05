@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { EmptyIllustration } from "@/components/ui/empty-illustration";
 import { Check, Clock, Film, Inbox, Search, Tv, UserMinus, UserPlus, Users, X } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";

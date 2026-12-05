@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import dynamic from "next/dynamic";
 import { CalendarDays, Cake, Clapperboard, Flame, MapPin, Maximize2, Search, Sparkles, Tv, X } from "lucide-react";
 import { FaFacebook, FaImdb, FaInstagram, FaXTwitter } from "react-icons/fa6";

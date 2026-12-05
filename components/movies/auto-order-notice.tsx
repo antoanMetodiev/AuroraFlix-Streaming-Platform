@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { RotateCw, SearchX } from "lucide-react";
 import { Spinner } from "@/components/ui/loader";

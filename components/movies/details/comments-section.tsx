@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useUser } from "@/lib/auth";
 import { MessageCircle, Pencil, Send, Trash2, X } from "lucide-react";
 import { CommentReactionsBar } from "@/components/movies/details/comment-reactions-bar";

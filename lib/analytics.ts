@@ -52,6 +52,9 @@ function load() {
         disable_session_recording: true,
         session_recording: { maskAllInputs: true },
         disable_surveys: true,
+        // No feature flags on this site: skips the /flags request each visit
+        // (~360 Worker requests a day through /ingest).
+        advanced_disable_feature_flags: true,
       });
       if (Math.random() < REPLAY_SAMPLE) posthog.startSessionRecording();
       client = posthog;

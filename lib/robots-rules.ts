@@ -8,7 +8,22 @@
  * ignore robots.txt are blocked by a Cloudflare WAF rule instead
  * (see oracle-migration.md / CLAUDE.md).
  */
-export const BLOCKED_CRAWLERS = ["SemrushBot", "SiteAuditBot", "SemrushBot-BA", "SemrushBot-SI", "SemrushBot-SWA"];
+export const BLOCKED_CRAWLERS = [
+  "SemrushBot",
+  "SiteAuditBot",
+  "SemrushBot-BA",
+  "SemrushBot-SI",
+  "SemrushBot-SWA",
+  // 2026-12-05: AhrefsBot ~13 000 and MJ12bot ~2 300 actor/details pages a day.
+  "AhrefsBot",
+  "AhrefsSiteAudit",
+  "MJ12bot",
+  "DotBot",
+  "BLEXBot",
+  "DataForSeoBot",
+  "barkrowler",
+  "serpstatbot",
+];
 
 export const PRIVATE_PATHS = ["/api/", "/account", "/sign-in", "/sign-up", "/friends", "/watchlist", "/playlists"];
 

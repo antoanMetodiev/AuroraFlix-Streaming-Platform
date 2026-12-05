@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Maximize, Play, Volume2, X } from "lucide-react";
 import { CarouselArrowButton } from "@/components/ui/carousel-arrow-button";
 import { FadeInImage } from "@/components/ui/fade-in-image";

@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ArrowRight, Bot, Film, Loader2, RotateCcw, Send, Sparkles, Star, Tv, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import { tmdbImage } from "@/lib/tmdb";

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatReleaseDate } from "@/lib/dates";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { HERO_IMAGE_SIZES, HeroBackground, heroImage } from "@/components/home/hero-background";
 import type { HeroItem } from "@/components/home/hero-item";

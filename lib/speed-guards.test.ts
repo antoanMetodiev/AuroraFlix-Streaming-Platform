@@ -1,0 +1,52 @@
+/**
+ * Guards for the 2026-12-05 speed pass (general-speed.md): things that, once
+ * back, quietly cost Worker requests or layout shifts again.
+ */
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, it } from "node:test";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(join(root, dir)).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(join(root, path)).isDirectory()) return sourceFiles(path);
+    return /\.tsx?$/.test(name) ? [path] : [];
+  });
+}
+
+describe("speed guards", () => {
+  it("links prefetch on intent: nothing but components/ui/link imports next/link", () => {
+    const offenders = ["app", "components", "lib"]
+      .flatMap(sourceFiles)
+      .filter((file) => file.replace(/\\/g, "/") !== "components/ui/link.tsx")
+      .filter((file) => /from ["']next\/link["']/.test(read(file)));
+    assert.deepEqual(offenders, []);
+  });
+
+  it("the intent link starts with prefetching off", () => {
+    assert.match(read("components/ui/link.tsx"), /prefetch=\{explicit \? prefetch : intent \? null : false\}/);
+  });
+
+  it("details loaders hold a screen of height in the page flow (no CLS when the page lands)", () => {
+    for (const file of ["app/movies/[slug]/loading.tsx", "app/series/[id]/loading.tsx"]) {
+      assert.match(read(file), /<DetailsLoading \/>/, file);
+    }
+    assert.match(read("components/ui/loader.tsx"), /min-h-\[100svh\]/);
+  });
+
+  it("listing posters are visible from the server HTML; similar titles never preload", () => {
+    assert.match(read("components/movies/cinema-record-list-page.tsx"), /<CinemaRecordGrid records=\{records\} type=\{type\} aboveFold \/>/);
+    assert.doesNotMatch(read("components/movies/details/similar-titles-section.tsx"), /aboveFold/);
+    assert.match(read("components/movies/cinema-record-grid.tsx"), /eager=\{aboveFold && index < EAGER_POSTERS\}/);
+  });
+
+  it("no Sentry release-health sessions, no PostHog feature-flag calls", () => {
+    assert.match(read("instrumentation-client.ts"), /integration\.name !== "BrowserSession"/);
+    assert.match(read("lib/analytics.ts"), /advanced_disable_feature_flags: true/);
+  });
+});

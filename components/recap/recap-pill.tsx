@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useMemo } from "react";
 import { ChevronRight, Sparkles } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/locale-context";

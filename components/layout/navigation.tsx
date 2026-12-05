@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 // PAYMENTS DISABLED: Crown (the Pricing links' icon) is back with them.
 import { /* Crown, */ Download, Menu, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 // IOS DISABLED: FaApple (the iPhone icon) is back with it.
 import { FaAndroid /* , FaApple */ } from "react-icons/fa";
 import { CONTACT_LINK, NavLinks } from "@/components/layout/nav-links";

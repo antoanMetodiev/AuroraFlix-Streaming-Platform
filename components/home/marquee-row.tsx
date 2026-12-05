@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import type { MarqueeItem } from "@/lib/data/home-marquee";
 import { useInView } from "@/lib/use-in-view";
 

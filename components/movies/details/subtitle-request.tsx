@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Captions, Check, Clock, Info } from "lucide-react";
 import { Spinner } from "@/components/ui/loader";
 import { useAuth } from "@/lib/auth";

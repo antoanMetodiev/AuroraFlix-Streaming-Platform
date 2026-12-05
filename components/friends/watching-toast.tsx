@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Film, Play, Tv, X } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { FadeInImage } from "@/components/ui/fade-in-image";

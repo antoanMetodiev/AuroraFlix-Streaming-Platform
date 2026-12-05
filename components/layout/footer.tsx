@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { FaFacebook, FaInstagram, FaTwitter, FaYoutube } from "react-icons/fa";
 import { ShieldCheck } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/locale-context";

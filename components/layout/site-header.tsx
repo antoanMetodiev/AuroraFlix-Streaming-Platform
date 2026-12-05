@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { HeaderIsland } from "@/components/layout/header-island";
 import { Navigation } from "@/components/layout/navigation";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";

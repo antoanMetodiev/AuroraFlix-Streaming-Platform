@@ -32,3 +32,19 @@ export function FullScreenLoader({ label }: { label?: string }) {
     </div>
   );
 }
+
+/**
+ * The details pages' loading.tsx: the full-screen loader, plus an invisible
+ * screen-high block in the page flow. The loader itself is `fixed`, so
+ * without the block the layout's genre links and footer sat right under the
+ * header while the page streamed in — then the page pushed them a whole
+ * screen down, a layout shift of ~0.9 (CLS; Google's "good" is under 0.1).
+ */
+export function DetailsLoading() {
+  return (
+    <>
+      <div aria-hidden className="min-h-[100svh]" />
+      <FullScreenLoader />
+    </>
+  );
+}
