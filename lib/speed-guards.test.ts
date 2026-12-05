@@ -62,3 +62,16 @@ describe("speed guards", () => {
     assert.match(code, /if \(position !== undefined && paused\(\) !== lastSentPaused\) push\(\);/);
   });
 });
+
+describe("lazy image reveal", () => {
+  it("the server HTML never hides an image (it would stay invisible until hydration)", () => {
+    const hook = readFileSync(new URL("./use-image-reveal.ts", import.meta.url), "utf8");
+    assert.match(hook, /useState<RevealState \| "idle">\(enabled \? "idle" : "shown"\)/);
+  });
+
+  it("FadeInImage and the poster card use it", () => {
+    for (const file of ["../components/ui/fade-in-image.tsx", "../components/movies/cinema-record-card.tsx"]) {
+      assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /useImageReveal\(/);
+    }
+  });
+});
