@@ -63,16 +63,10 @@ describe("speed guards", () => {
   });
 });
 
-describe("lazy image reveal", () => {
-  it("the server HTML never hides an image (it would stay invisible until hydration)", () => {
-    const hook = readFileSync(new URL("./use-image-reveal.ts", import.meta.url), "utf8");
-    assert.match(hook, /useState<State>\(enabled \? "idle" : "shown"\)/);
-    assert.match(hook, /state === "blur" \? "opacity-0"/);
-  });
-
-  it("FadeInImage and the poster card use it", () => {
-    for (const file of ["../components/ui/fade-in-image.tsx", "../components/movies/cinema-record-card.tsx"]) {
-      assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /useImageReveal\(/);
+describe("lazy images", () => {
+  it("no blur-up: a blurred copy under every image made scrolling lag on phones (the user asked to remove it)", () => {
+    for (const file of ["components/ui/fade-in-image.tsx", "components/movies/cinema-record-card.tsx", "app/globals.css"]) {
+      assert.doesNotMatch(read(file), /blur-xl|useImageReveal|animate-img-in|@keyframes img-in/, file);
     }
   });
 });

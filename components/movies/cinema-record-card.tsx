@@ -9,8 +9,6 @@ import { getRatingColor } from "@/components/ui/rating-ring";
 import { getMoviePreview, getSeriesPreview } from "@/lib/api-public";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import { formatReleaseDate } from "@/lib/dates";
-import { useImageReveal } from "@/lib/use-image-reveal";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import type { AdminBadge } from "@/lib/use-admin";
 import type { Movie } from "@/types/movie";
 import type { Series } from "@/types/series";
@@ -46,8 +44,6 @@ export function CinemaRecordCard({
   // hand-written srcSet is the only way to get that): a 1x desktop takes
   // w342 instead of w500 (~35-40% fewer bytes), phones and retina w500/w780.
   const poster = tmdbImage(record.posterImgURL, "w500");
-  // Lazy posters blur up: a tiny blurred copy first, then the sharp poster fades in.
-  const { attach: attachPoster, onLoad: posterLoaded, onError: posterFailed, onAnimationEnd: posterShown, placeholder: posterPlaceholder, shimmer: posterShimmer, imageClassName: posterClassName } = useImageReveal(!eager, poster);
   const posterSrcSet = record.posterImgURL
     ? `${tmdbImage(record.posterImgURL, "w342")} 342w, ${poster} 500w, ${tmdbImage(record.posterImgURL, "w780")} 780w`
     : undefined;
@@ -175,14 +171,9 @@ export function CinemaRecordCard({
         className="group relative block w-full overflow-hidden rounded-2xl bg-neutral-900 shadow-[0_10px_32px_-8px_rgba(255,255,255,0.14),0_1px_0_rgba(255,255,255,0.04)_inset] transition-[translate,box-shadow] duration-500 ease-out hover:-translate-y-2 hover:shadow-[0_18px_44px_-8px_rgba(255,255,255,0.22),0_1px_0_rgba(255,255,255,0.04)_inset]"
       >
         <div className="relative aspect-2/3 w-full overflow-hidden rounded-2xl ring-1 ring-white/10 transition-all duration-500 ease-out group-hover:ring-white/25 group-hover:shadow-[0_30px_60px_-18px_rgba(0,0,0,0.75)]">
-          {poster && <ImagePlaceholder src={posterPlaceholder} shimmer={posterShimmer} />}
           {poster && (
             // eslint-disable-next-line @next/next/no-img-element -- needs a hand-written srcSet (see posterSrcSet)
             <img
-              ref={attachPoster}
-              onLoad={posterLoaded}
-              onError={posterFailed}
-              onAnimationEnd={posterShown}
               src={poster}
               srcSet={posterSrcSet}
               alt={record.title}
@@ -190,7 +181,7 @@ export function CinemaRecordCard({
               fetchPriority={eager ? "high" : undefined}
               decoding="async"
               sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 19vw, (min-width: 640px) 30vw, 46vw"
-              className={`absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.08] ${posterClassName}`}
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.08]"
             />
           )}
 
