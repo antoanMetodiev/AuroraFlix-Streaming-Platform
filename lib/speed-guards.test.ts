@@ -77,6 +77,23 @@ describe("lazy image reveal", () => {
   });
 });
 
+describe("title accent colour", () => {
+  const accent = read("components/movies/details/title-accent.tsx");
+  const css = read("app/globals.css");
+
+  it("is never set on <html> (a custom property there recomputes the whole page: INP 400+ ms)", () => {
+    assert.doesNotMatch(accent, /documentElement|body\.style/);
+    assert.doesNotMatch(css, /html\s*\{\s*transition:\s*--title-/);
+  });
+
+  it("reaches every .accent-* class in globals.css", () => {
+    const listed = new Set([...accent.matchAll(/^\s+"(accent-[\w-]+)",$/gm)].map((match) => match[1]));
+    const used = new Set([...css.matchAll(/^\.(accent-[\w-]+)[\s,{:]/gm)].map((match) => match[1]));
+    assert.ok(used.size >= 8, `found ${used.size}`);
+    assert.deepEqual([...used].filter((name) => !listed.has(name)), []);
+  });
+});
+
 describe("network logos", () => {
   it("load eagerly: no shimmer box behind the transparent logos (the user disliked it)", () => {
     const src = readFileSync(new URL("../components/movies/discover-filters.tsx", import.meta.url), "utf8");

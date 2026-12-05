@@ -5,18 +5,39 @@ import { useEffect } from "react";
 /**
  * Gives a title's details page its own accent colour, taken from its poster:
  * the poster's most prominent vivid hue, lifted to a brightness that reads on
- * black. Written to --title-accent on <html> (a registered <color> property —
- * see globals.css — so it fades in instead of snapping) and dropped again on
- * leaving the page, which fades everything back to the default white.
+ * black. Written to --title-accent / --title-tint (registered <color>
+ * properties, see globals.css) and dropped again on leaving the page.
+ *
+ * Only on the few elements that use it (ACCENT_CLASSES), through a <style> of
+ * its own, never on <html>: a custom property changed on <html> makes the
+ * browser recompute every element of the page (Tailwind puts many custom
+ * properties on each), 150–400 ms on a desktop, and with the fade that was
+ * every frame for 900 ms. The page froze for seconds on phones right when
+ * people start to tap (INP 400+ ms on details). This way it costs ~9 ms.
  *
  * Everything that uses it falls back to white, so a poster that fails to load
  * or has no real colour (black & white, all grey) just keeps today's look.
  */
+export const ACCENT_CLASSES = [
+  "accent-poster-glow",
+  "accent-cta-glow",
+  "accent-chip",
+  "accent-bar",
+  "accent-nav-line",
+  "accent-banner-wash",
+  "accent-page-tint",
+  "accent-player-glow",
+];
+
+export function accentStyle(accent: string) {
+  return `${ACCENT_CLASSES.map((name) => `.${name}`).join(",")}{--title-accent:${accent};--title-tint:${accent}}`;
+}
+
 export function TitleAccent({ posterURL }: { posterURL: string | null }) {
   useEffect(() => {
     if (!posterURL) return;
     let cancelled = false;
-    const root = document.documentElement;
+    const style = document.createElement("style");
     const image = new Image();
     // TMDB's image CDN sends Access-Control-Allow-Origin: *, so the canvas stays readable.
     image.crossOrigin = "anonymous";
@@ -24,14 +45,13 @@ export function TitleAccent({ posterURL }: { posterURL: string | null }) {
       if (cancelled) return;
       const accent = pickAccent(image);
       if (!accent) return;
-      root.style.setProperty("--title-accent", accent);
-      root.style.setProperty("--title-tint", accent);
+      style.textContent = accentStyle(accent);
+      document.head.appendChild(style);
     };
     image.src = posterURL;
     return () => {
       cancelled = true;
-      root.style.removeProperty("--title-accent");
-      root.style.removeProperty("--title-tint");
+      style.remove();
     };
   }, [posterURL]);
 

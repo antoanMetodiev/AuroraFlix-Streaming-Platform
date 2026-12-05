@@ -498,7 +498,9 @@ html[data-player-big-view] [data-site-chrome] {
 
 /*
  * Per-title accent (TitleAccent, details pages): the poster's own colour.
- * Registered so a change fades instead of snapping. --title-accent starts as
+ * TitleAccent sets it on the .accent-* elements only, never on <html> (on
+ * <html> it froze the page, see title-accent.tsx). Registered so the glows
+ * and washes fade instead of snapping. --title-accent starts as
  * white — the site's usual accent — so everything using it looks exactly as
  * before until a colour is picked, and on every other page. --title-tint
  * starts transparent, for the washes that should only exist with a colour.
@@ -513,7 +515,13 @@ html[data-player-big-view] [data-site-chrome] {
   inherits: true;
   initial-value: transparent;
 }
-html {
+/* The fade, only where no Tailwind transition-* class would be overridden:
+   the chips, the CTA and the nav line just switch. */
+.accent-poster-glow,
+.accent-bar,
+.accent-banner-wash,
+.accent-page-tint,
+.accent-player-glow {
   transition:
     --title-accent 900ms ease,
     --title-tint 900ms ease;
@@ -548,7 +556,11 @@ html {
   background: radial-gradient(ellipse 90% 70% at 50% 0%, color-mix(in srgb, var(--title-tint) 14%, transparent), transparent 75%);
 }
 @media (prefers-reduced-motion: reduce) {
-  html {
+  .accent-poster-glow,
+  .accent-bar,
+  .accent-banner-wash,
+  .accent-page-tint,
+  .accent-player-glow {
     transition: none;
   }
 }
