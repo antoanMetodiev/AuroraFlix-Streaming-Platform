@@ -40,8 +40,8 @@ describe("cacheTags", () => {
     assert.deepEqual(cacheTags("actor/not-an-id"), ["actors", "actors-all"]);
   });
 
-  it("actor suggestions and sitemap ids carry the actors tag", () => {
-    for (const path of ["/actors/sitemap-ids", "suggest-movie-actors", "suggest-series-actors"]) {
+  it("actor suggestions carry the actors tag", () => {
+    for (const path of ["suggest-movie-actors", "suggest-series-actors"]) {
       assert.deepEqual(cacheTags(path), ["actors", "actors-all"], path);
     }
   });

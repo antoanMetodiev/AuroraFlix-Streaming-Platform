@@ -1,8 +1,8 @@
 /**
  * Whole-page HTML cache for actor pages, in the Worker (worker.ts), in front
- * of Next. Why: search crawlers re-read every actor page about once a day
- * (Googlebot ~47 000 a day in 2026-12), half of all Worker CPU, for pages
- * that barely change. A cached copy is answered without rendering anything.
+ * of Next: a cached copy is answered without rendering anything. (Search
+ * crawlers are kept off /actors/ by robots.txt since 2026-12-05: Googlebot
+ * read ~47 000 a day for 0 visitors.)
  *
  * Only for visitors who see the same page as everyone else:
  *  - GET of a full page (`/actors/nm…`, no query), never an RSC/prefetch
@@ -12,8 +12,7 @@
  *  - keyed by language (the page is rendered in one) and by the deployed
  *    Worker version: the HTML names this build's JS chunks, which a later
  *    deploy deletes.
- * Search crawlers get a copy up to a week old, people up to 6 hours; both
- * carry the actor's cache tag (a:nm…), so a change to the actor, their
+ * Kept up to 6 hours, with the actor's cache tag (a:nm…), so a change to the actor, their
  * translation or their cast credits purges them at once (lib/cache-tags.ts).
  */
 import { hasClerkSession } from "./auth/session-cookie.ts";
@@ -24,11 +23,7 @@ const FRESH_CATALOG_COOKIE = "aurora_fresh_catalog";
 
 const CACHED_PATH = /^\/actors\/nm\d{5,10}$/;
 
-/** Search engines whose crawl is worth answering from a week-old copy. */
-export const SEARCH_CRAWLER = /googlebot|google-inspectiontool|bingbot|yandex(bot|images)|duckduckbot|applebot|baiduspider|seznambot|petalbot/i;
-
 export const PEOPLE_TTL_S = 6 * 60 * 60;
-export const CRAWLER_TTL_S = 7 * 24 * 60 * 60;
 
 export type PageCachePlan = { key: string; ttl: number; tags: string[] };
 
@@ -54,18 +49,16 @@ export function pageCachePlan(request: { method: string; url: string; headers: H
   const cookies = parseCookies(headers.get("cookie"));
   if (hasClerkSession(cookies) || cookies.some(({ name }) => name === FRESH_CATALOG_COOKIE)) return null;
 
-  const userAgent = headers.get("user-agent");
   const locale = detectLocale({
     savedLocale: cookies.find(({ name }) => name === LOCALE_COOKIE_NAME)?.value,
-    userAgent,
+    userAgent: headers.get("user-agent"),
     country: headers.get("cf-ipcountry"),
     acceptLanguage: headers.get("accept-language"),
   });
-  const crawler = Boolean(userAgent && SEARCH_CRAWLER.test(userAgent));
 
   return {
-    key: `${url.origin}/__page-cache/${encodeURIComponent(version || "dev")}/${locale}/${crawler ? "crawler" : "people"}${url.pathname}`,
-    ttl: crawler ? CRAWLER_TTL_S : PEOPLE_TTL_S,
+    key: `${url.origin}/__page-cache/${encodeURIComponent(version || "dev")}/${locale}${url.pathname}`,
+    ttl: PEOPLE_TTL_S,
     tags: [`a:${url.pathname.slice("/actors/".length)}`, "actors-all"],
   };
 }

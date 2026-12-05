@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CRAWLER_TTL_S, PEOPLE_TTL_S, isStorable, pageCachePlan, servedFromCache, storedHeaders } from "./page-cache.ts";
+import { PEOPLE_TTL_S, isStorable, pageCachePlan, servedFromCache, storedHeaders } from "./page-cache.ts";
 
 const GOOGLEBOT = "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
 const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
@@ -10,17 +10,18 @@ function req(path: string, headers: Record<string, string> = {}, method = "GET")
 }
 
 describe("pageCachePlan", () => {
-  it("caches an actor page for people for an hour, per language and deploy", () => {
+  it("caches an actor page for anonymous visitors, per language and deploy", () => {
     const plan = pageCachePlan(req("/actors/nm1500155"), "v1");
-    assert.deepEqual(plan, { key: "https://auroraflix.cloud/__page-cache/v1/bg/people/actors/nm1500155", ttl: PEOPLE_TTL_S, tags: ["a:nm1500155", "actors-all"] });
-    assert.equal(pageCachePlan(req("/actors/nm1500155", { "cf-ipcountry": "DE" }), "v1")?.key, "https://auroraflix.cloud/__page-cache/v1/en/people/actors/nm1500155");
+    assert.deepEqual(plan, { key: "https://auroraflix.cloud/__page-cache/v1/bg/actors/nm1500155", ttl: PEOPLE_TTL_S, tags: ["a:nm1500155", "actors-all"] });
+    assert.equal(pageCachePlan(req("/actors/nm1500155", { "cf-ipcountry": "DE" }), "v1")?.key, "https://auroraflix.cloud/__page-cache/v1/en/actors/nm1500155");
     assert.equal(pageCachePlan(req("/actors/nm1500155", { cookie: "auroraflix_locale=en" }), "v1")?.key.includes("/en/"), true);
     assert.notEqual(pageCachePlan(req("/actors/nm1500155"), "v2")?.key, plan?.key);
   });
 
-  it("gives search crawlers a week-old copy (in Bulgarian), apart from people's", () => {
+  it("has no separate crawler copy (crawlers are kept off /actors/ by robots.txt)", () => {
     const plan = pageCachePlan(req("/actors/nm1500155", { "user-agent": GOOGLEBOT, "cf-ipcountry": "US" }), "v1");
-    assert.deepEqual(plan, { key: "https://auroraflix.cloud/__page-cache/v1/bg/crawler/actors/nm1500155", ttl: CRAWLER_TTL_S, tags: ["a:nm1500155", "actors-all"] });
+    assert.equal(plan?.ttl, PEOPLE_TTL_S);
+    assert.ok(!plan?.key.includes("crawler"));
   });
 
   it("renders live for signed-in visitors and right after an order", () => {

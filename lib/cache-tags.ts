@@ -8,7 +8,7 @@
  *   movies / series       listings, search, trending, counts, title names
  *   movies-all / ...      every entry of that kind (the overflow purge)
  *   a:<imdb>              one actor's page and filmography (a:nm0000138)
- *   actors                actor suggestions and the sitemap's actor ids
+ *   actors                actor suggestions
  *   actors-all            every actor read (the overflow purge)
  *
  * No imports: the node test runner loads it as it is.

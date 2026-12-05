@@ -39,7 +39,7 @@ type Env = { CF_VERSION_METADATA?: { id?: string } };
 type Ctx = { waitUntil?: (promise: Promise<unknown>) => void };
 
 /**
- * Actor pages for anonymous visitors and search crawlers come from a cached
+ * Actor pages for anonymous visitors come from a cached
  * copy of the whole HTML when there is one (lib/page-cache.ts); everything
  * else renders as usual.
  */

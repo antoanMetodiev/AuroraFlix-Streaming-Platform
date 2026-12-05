@@ -3,17 +3,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActorDetailsView } from "@/components/actor/actor-details-view";
 import { getActor, getActorLatestWorks } from "@/lib/api";
-import { actorJsonLd, actorMetadata, jsonLdHtml } from "@/lib/seo";
+import { actorMetadata } from "@/lib/seo";
 
 // Two kinds of actor URL:
 //  - /actors/{imdbId} ("nm4151189") — rendered here on the server from the
 //    gateway's GET /actor/{imdbId} + /actor/latest-works/{imdbId}, so it works
-//    on a direct visit and is indexable (see actorIsIndexable). Cast cards link
-//    here whenever the actor has an IMDb id.
+//    on a direct visit. Cast cards link here whenever the actor has an IMDb
+//    id. Never indexed (owner's decision 2026-12-05: people search us by
+//    name or by film, never by actor; robots.txt keeps crawlers off /actors/).
 //  - /actors/{id} (our internal uuid) — for cast members without an IMDb id:
 //    there is nothing to look them up by, so the page stays client-only (the
 //    actor is handed over through sessionStorage, lib/actor-session.ts), works
-//    only when opened from a cast list, and is never indexed.
+//    only when opened from a cast list.
 const IMDB_ID = /^nm\d+$/;
 
 // cache(): generateMetadata and the page below both need the actor — one
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const data = await loadActor(id);
   if (!data) return { title: "Актьорът не е намерен", robots: { index: false } };
-  return actorMetadata(data.actor, data.works, `/actors/${id}`);
+  return actorMetadata(data.actor, data.works);
 }
 
 export default async function ActorPage({ params }: { params: Promise<{ id: string }> }) {
@@ -39,10 +40,5 @@ export default async function ActorPage({ params }: { params: Promise<{ id: stri
   const data = await loadActor(id);
   if (!data) notFound();
 
-  return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(actorJsonLd(data.actor, `/actors/${id}`))} />
-      <ActorDetailsView id={id} initialActor={data.actor} initialWorks={data.works} />
-    </>
-  );
+  return <ActorDetailsView id={id} initialActor={data.actor} initialWorks={data.works} />;
 }
