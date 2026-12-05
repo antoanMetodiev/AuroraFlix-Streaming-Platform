@@ -1,13 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { BLOCKED_CRAWLERS, PRIVATE_PATHS, robotsRules } from "./robots-rules.ts";
+import { BLOCKED_CRAWLERS, NO_CRAWL_PATHS, PRIVATE_PATHS, robotsRules } from "./robots-rules.ts";
 
 describe("robotsRules", () => {
-  it("keeps the site open to everyone except the private pages", () => {
+  it("keeps the site open to everyone except the private pages and the actor pages", () => {
     const all = robotsRules().find((r) => r.userAgent === "*");
     assert.ok(all);
     assert.equal(all.allow, "/");
-    assert.deepEqual(all.disallow, PRIVATE_PATHS);
+    assert.deepEqual(all.disallow, [...PRIVATE_PATHS, ...NO_CRAWL_PATHS]);
+  });
+
+  it("keeps crawlers off the actor pages but not off movies, series or the home page", () => {
+    const disallow = robotsRules().find((r) => r.userAgent === "*")?.disallow as string[];
+    assert.ok(disallow.includes("/actors/"));
+    for (const open of ["/", "/movies", "/series"]) {
+      assert.ok(!disallow.some((path) => open === path || open.startsWith(path)), open);
+    }
   });
 
   it("shuts out the SEO-tool crawlers completely", () => {

@@ -27,11 +27,20 @@ export const BLOCKED_CRAWLERS = [
 
 export const PRIVATE_PATHS = ["/api/", "/account", "/sign-in", "/sign-up", "/friends", "/watchlist", "/playlists"];
 
+/**
+ * Public but not worth a crawl (owner's decision 2026-12-05): Googlebot read
+ * ~47 000 actor pages a day, ~42% of the Worker's CPU (billed above 30M
+ * ms/month), while Search Console showed 0 clicks and 0 impressions on any
+ * actor page; nearly all Google visitors search "auroraflix" and land on /.
+ * Remove the entry to let search engines back in.
+ */
+export const NO_CRAWL_PATHS = ["/actors/"];
+
 export type RobotsRule = { userAgent: string | string[]; allow?: string; disallow: string | string[] };
 
 export function robotsRules(): RobotsRule[] {
   return [
-    { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
+    { userAgent: "*", allow: "/", disallow: [...PRIVATE_PATHS, ...NO_CRAWL_PATHS] },
     { userAgent: BLOCKED_CRAWLERS, disallow: "/" },
   ];
 }
