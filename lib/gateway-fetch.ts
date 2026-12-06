@@ -31,7 +31,28 @@ export type GatewayFetchOptions = {
   timeoutMs?: number;
   /** Told which gateway gave the answer that is returned. */
   onServed?: (gateway: GatewayName) => void;
+  /**
+   * Sent as X-Internal-Api-Key so the gateway knows the call is the website's
+   * own (already rate-limited in worker.ts) and skips its per-IP limit
+   * (lumo-api-gateway internal/ratelimit). Defaults to the server's
+   * INTERNAL_SERVICE_SECRET; never present in the browser.
+   */
+  internalKey?: string;
 };
+
+/** The site's key on the request, unless the caller already set one. */
+export function withInternalKey(init: RequestInit, key: string | undefined): RequestInit {
+  if (!key) return init;
+  const headers = new Headers(init.headers);
+  if (!headers.has("X-Internal-Api-Key")) headers.set("X-Internal-Api-Key", key);
+  return { ...init, headers };
+}
+
+function serverInternalKey(): string | undefined {
+  // Only on the server: the secret must never reach a browser bundle.
+  if (typeof window !== "undefined") return undefined;
+  return process.env.INTERNAL_SERVICE_SECRET || undefined;
+}
 
 /** "oracle" = the primary, "render" = the backup. */
 export type GatewayName = "oracle" | "render";
@@ -48,8 +69,18 @@ export function shouldFallBack(method: string, status: number) {
 export async function gatewayFetch(
   url: string,
   init: RequestInit = {},
-  { primary = API_BASE_URL, fallback = API_FALLBACK_URL, fetchImpl = fetch, timeoutMs = PRIMARY_TIMEOUT_MS, onServed }: GatewayFetchOptions = {}
+  {
+    primary = API_BASE_URL,
+    fallback = API_FALLBACK_URL,
+    fetchImpl = fetch,
+    timeoutMs = PRIMARY_TIMEOUT_MS,
+    onServed,
+    internalKey = serverInternalKey(),
+  }: GatewayFetchOptions = {}
 ): Promise<Response> {
+  // Only gateway URLs get the key; anything else passes through untouched.
+  const toGateway = url.startsWith(primary) || (!!fallback && url.startsWith(fallback));
+  if (toGateway) init = withInternalKey(init, internalKey);
   if (!fallback || fallback === primary || !url.startsWith(primary)) {
     const response = await fetchImpl(url, init);
     recordServed("oracle", url);

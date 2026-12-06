@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { gatewayFetch, shouldFallBack } from "./gateway-fetch.ts";
+import { gatewayFetch, shouldFallBack, withInternalKey } from "./gateway-fetch.ts";
 
 const primary = "https://origin.example";
 const fallback = "https://backup.example";
@@ -157,5 +157,38 @@ describe("shouldFallBack", () => {
     assert.equal(shouldFallBack("DELETE", 530), true);
     assert.equal(shouldFallBack("GET", 500), false);
     assert.equal(shouldFallBack("GET", 200), false);
+  });
+});
+
+describe("gatewayFetch internal key (skips the gateway's per-IP limit)", () => {
+  const keyOf = (init: RequestInit) => new Headers(init.headers).get("X-Internal-Api-Key");
+
+  it("sends the key to the primary and to the backup", async () => {
+    const f = fakeFetch("network-error", 200);
+    await gatewayFetch(`${primary}/likes`, { method: "POST", headers: { "Content-Type": "application/json" } }, { ...opts(f.impl), internalKey: "k1" });
+    assert.equal(f.calls.length, 2);
+    for (const call of f.calls) {
+      assert.equal(keyOf(call.init), "k1");
+      assert.equal(new Headers(call.init.headers).get("Content-Type"), "application/json");
+    }
+  });
+
+  it("keeps a key the caller set itself", async () => {
+    const f = fakeFetch(200);
+    await gatewayFetch(`${primary}/admin`, { headers: { "X-Internal-Api-Key": "own" } }, { ...opts(f.impl), internalKey: "k1" });
+    assert.equal(keyOf(f.calls[0].init), "own");
+  });
+
+  it("never sends it to other hosts", async () => {
+    const f = fakeFetch(200);
+    await gatewayFetch("https://elsewhere.example/x", {}, { ...opts(f.impl), internalKey: "k1" });
+    assert.equal(keyOf(f.calls[0].init), null);
+  });
+
+  it("sends nothing without a key (browser, local dev)", async () => {
+    const f = fakeFetch(200);
+    await gatewayFetch(`${primary}/x`, {}, { ...opts(f.impl), internalKey: undefined });
+    assert.equal(keyOf(f.calls[0].init), null);
+    assert.deepEqual(withInternalKey({ method: "GET" }, ""), { method: "GET" });
   });
 });
