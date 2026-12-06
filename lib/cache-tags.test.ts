@@ -6,7 +6,7 @@
  *   npm test
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { cacheTagHeader, cacheTags, isValidTag } from "./cache-tags.ts";
 
@@ -87,8 +87,11 @@ describe("every cached path is tagged", () => {
     }
   });
 
-  it("the Go triggers' tag names match", () => {
-    const go = readFileSync(new URL("../../lumo-movies-svc/internal/cachepurge/triggers.go", import.meta.url), "utf8");
+  // Needs the sibling repo lumo-movies-svc (the local AuroraStream checkout);
+  // CI checks out only this repo, so it is skipped there.
+  const goTriggers = new URL("../../lumo-movies-svc/internal/cachepurge/triggers.go", import.meta.url);
+  it("the Go triggers' tag names match", { skip: !existsSync(goTriggers) && "lumo-movies-svc is not checked out next to my-app" }, () => {
+    const go = readFileSync(goTriggers, "utf8");
     for (const name of ["'movies'", "'series'", "'actors'", "kind || ':' || tmdb", "('a:' || imdb)"]) assert.ok(go.includes(name), `triggers.go lacks ${name}`);
     const batcher = readFileSync(new URL("../../lumo-movies-svc/internal/cachepurge/batcher.go", import.meta.url), "utf8");
     for (const name of ['"movies-all"', '"series-all"', '"actors-all"']) assert.ok(batcher.includes(name), `batcher.go lacks ${name}`);
