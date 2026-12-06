@@ -884,3 +884,24 @@ html[data-player-big-view] [data-site-chrome] {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Page spinner between pages (components/layout/navigation-loader.tsx).
+   Shown by a plain attribute on <html> that lib/navigation-pending.ts sets
+   the moment a link is clicked — not through React state, which waited for
+   the next page's render and so showed it only as the page arrived. The
+   120 ms delay keeps quick navigations free of a flash. */
+.navigation-loader {
+  display: none;
+}
+html[data-navigation-pending] .navigation-loader {
+  display: flex;
+  animation: navigation-loader-in 0.15s ease-out 0.12s both;
+}
+@keyframes navigation-loader-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

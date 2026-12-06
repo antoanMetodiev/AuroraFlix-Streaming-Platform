@@ -78,11 +78,14 @@ describe("wiring", () => {
     assert.ok(link.includes("!event.metaKey"));
   });
 
-  it("the loader: root layout, the details page's full-screen look, ends with the new path, never stuck", () => {
+  it("the loader: root layout, full screen like the details loader, shown by CSS at once, ends with the new path", () => {
     assert.ok(read("app/layout.tsx").includes("<NavigationLoader />"));
     const loader = read("components/layout/navigation-loader.tsx");
-    assert.ok(loader.includes("return visible ? <FullScreenLoader /> : null;"));
+    assert.ok(loader.includes("navigation-loader fixed inset-0 z-100"));
     assert.match(loader, /useEffect\(\(\) => \{\n\s*endPendingNavigations\(\);\n\s*\}, \[pathname\]\);/);
-    assert.ok(loader.includes("NAVIGATION_LOADER_MAX_MS = 20_000;"));
+    const css = read("app/globals.css");
+    assert.ok(css.includes("html[data-navigation-pending] .navigation-loader {"));
+    assert.ok(read("lib/navigation-pending.ts").includes("document.documentElement.setAttribute(\"data-navigation-pending\", \"\")"));
   });
+
 });

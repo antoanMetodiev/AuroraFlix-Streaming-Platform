@@ -11,7 +11,18 @@ type Listener = () => void;
 const pending = new Set<symbol>();
 const listeners = new Set<Listener>();
 
+/** Never stuck: let go after this (see NAVIGATION_LOADER_MAX_MS). */
+const MAX_PENDING_MS = 20_000;
+let giveUp: ReturnType<typeof setTimeout> | undefined;
+
 function emit() {
+  // Straight on <html>, for the CSS that shows the spinner (app/globals.css).
+  if (typeof document !== "undefined") {
+    if (pending.size > 0) document.documentElement.setAttribute("data-navigation-pending", "");
+    else document.documentElement.removeAttribute("data-navigation-pending");
+  }
+  clearTimeout(giveUp);
+  if (pending.size > 0) giveUp = setTimeout(endPendingNavigations, MAX_PENDING_MS);
   for (const listener of listeners) listener();
 }
 
