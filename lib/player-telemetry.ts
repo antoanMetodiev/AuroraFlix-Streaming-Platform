@@ -103,7 +103,13 @@ export const PROGRESS_ORIGIN: Record<number, string> = {
   4: "https://vidlink.pro",
   5: "https://embdmstrplayer.com",
   6: "https://vidspark.to",
+  // Our own player page (public/bg-player.html) for our own licensed copies:
+  // same origin as the site, whichever host that is (see isFromProvider).
+  9: "self",
 };
+
+/** Our own licensed copy (lib/self-hosted-media.ts): player 1 when there is one. */
+export const OWN_MEDIA_PROVIDER = 9;
 
 const EMBEDMASTER_SOURCE = "embedmaster_player";
 
@@ -123,6 +129,7 @@ export function isFromProvider(provider: number, event: MessageEvent) {
   // embedmaster.link redirects to a player domain of theirs that may change,
   // so it's told apart by its own marker instead.
   if (provider === 5) return (event.data as Record<string, unknown> | null)?.source === EMBEDMASTER_SOURCE;
+  if (provider === OWN_MEDIA_PROVIDER) return typeof location !== "undefined" && event.origin === location.origin;
   return event.origin === PROGRESS_ORIGIN[provider];
 }
 
@@ -152,6 +159,11 @@ export function extractProgress(provider: number, raw: unknown): ProgressUpdate 
     const value = numberOrUndefined(message.info);
     if (message.event === "duration") return { duration: value };
     return message.event === "time" || message.event === "seek" ? { currentTime: value } : null;
+  } else if (provider === OWN_MEDIA_PROVIDER && message.type === "BG_AUDIO_PROGRESS") {
+    update = {
+      currentTime: numberOrUndefined(message.currentTime),
+      duration: numberOrUndefined(message.duration),
+    };
   } else if (provider === 6 && message.source === "vidspark-player") {
     update = {
       currentTime: numberOrUndefined(message.currentTime),

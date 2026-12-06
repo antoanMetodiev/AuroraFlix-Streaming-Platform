@@ -12,6 +12,15 @@
   the Bulgarian rendition picked, БГ/EN buttons when there's more than one,
   and our subtitles as a captions track, off by default. It posts its position
   to the app every few seconds, for "continue watching".
+
+  Also our own licensed copies (lib/self-hosted-media.ts, since 2026-12-06),
+  on the site (player 1) and in the app:
+
+    /bg-player.html#file=<signed link to the file>&sub=…&title=…&start=…
+
+  played straight in <video> (the file's default audio track is the БГ one).
+  No crossorigin attribute then: the storage sends no CORS headers, and our
+  subtitle track is same-origin anyway.
 -->
 <html lang="bg">
 <head>
@@ -46,6 +55,7 @@
 (function () {
   var params = new URLSearchParams(location.hash.slice(1));
   var master = params.get("master");
+  var file = params.get("file");
   var sub = params.get("sub");
   var start = parseFloat(params.get("start")) || 0;
   var video = document.getElementById("video");
@@ -62,7 +72,8 @@
     try { parent.postMessage({ type: "BG_AUDIO_FAILED" }, "*"); } catch (e) {}
   }
 
-  if (!master) return fail();
+  if (!master && !file) return fail();
+  if (file) video.removeAttribute("crossorigin");
 
   if (sub) {
     var track = document.createElement("track");
@@ -101,7 +112,10 @@
     return /^(bg|bul)/i.test(track.lang || "") || /българ/i.test(track.name || "");
   }
 
-  if (window.Hls && Hls.isSupported()) {
+  if (file) {
+    video.addEventListener("error", fail);
+    video.src = file;
+  } else if (window.Hls && Hls.isSupported()) {
     // Start on the first segment as soon as it's in, and fetch it while the
     // playlist is still being parsed; a short forward buffer gets playback
     // going sooner (the stream is one quality, so there's nothing to pick).

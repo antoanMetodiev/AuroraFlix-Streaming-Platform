@@ -9,7 +9,6 @@ import { useTranslation } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 import { AdblockPrompt } from "@/components/movies/details/adblock-prompt";
 import { AdminBgAudioNote } from "@/components/movies/details/admin-bg-audio-note";
-import { AdminSelfHostedTest } from "@/components/movies/details/admin-self-hosted-test";
 import { AdminSubtitleNote } from "@/components/movies/details/admin-subtitle-note";
 import { SubtitleRequest } from "@/components/movies/details/subtitle-request";
 import { SubtitleOverlay } from "@/components/movies/details/subtitle-overlay";
@@ -17,7 +16,8 @@ import { useWatchingPresence } from "@/lib/use-watching-presence";
 import { track } from "@/lib/analytics";
 import { useEstimatedProgressRecorder, useWatchProgressRecorder } from "@/lib/use-watch-progress-recorder";
 import { clearProgress, formatPlaybackTime, getResumeSeconds, useWatchProgressReady } from "@/lib/watch-progress";
-import { embedmasterSeekCommand, isEmbedmasterReady } from "@/lib/player-telemetry";
+import { embedmasterSeekCommand, isEmbedmasterReady, OWN_MEDIA_PROVIDER } from "@/lib/player-telemetry";
+import { ownPlayerUrl } from "@/lib/self-hosted-media";
 import type { WatchingTarget } from "@/lib/watching";
 
 type VidsrcRef =
@@ -427,7 +427,7 @@ function ManualSubtitlesHint(props: ManualSubtitlesHintProps) {
  * beforeunload guard like the other unsandboxed players. The Android app
  * has our own ad-free player instead (it can read the embed: no CORS there).
  */
-type ProviderId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+type ProviderId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 const BG_AUDIO_PLAYER: ProviderId = 7;
 
@@ -440,7 +440,16 @@ const BG_AUDIO_PLAYER: ProviderId = 7;
  */
 const BG_AUDIO_PLAYER_2: ProviderId = 8;
 
-const BG_AUDIO_PLAYERS: ReadonlySet<ProviderId> = new Set([BG_AUDIO_PLAYER, BG_AUDIO_PLAYER_2]);
+/**
+ * 9 is our own licensed copy of the movie (lib/self-hosted-media.ts: a file
+ * in our Blomp storage, found by the TMDB id in its name), played by our own
+ * page public/bg-player.html with a link that expires. When there is one it
+ * leads the list — before ZenoPlay and filmi2k — and is selected. It reports
+ * its real position (BG_AUDIO_PROGRESS), so no estimate is needed.
+ */
+const OWN_MEDIA_PLAYER: ProviderId = OWN_MEDIA_PROVIDER as ProviderId;
+
+const BG_AUDIO_PLAYERS: ReadonlySet<ProviderId> = new Set([BG_AUDIO_PLAYER, BG_AUDIO_PLAYER_2, OWN_MEDIA_PLAYER]);
 
 /**
  * VidSpark — plays inside our sandbox (no sandbox checks anywhere in its
@@ -464,7 +473,7 @@ function toVidsparkUrl(ref: VidsrcRef, startAt: string | undefined): string {
 }
 
 /** The players that can be told where to start: by their URL, or EmbedMaster (5) by a message. */
-const RESUMABLE_PLAYERS: ReadonlySet<ProviderId> = new Set([1, 2, 3, 4, 5, 6]);
+const RESUMABLE_PLAYERS: ReadonlySet<ProviderId> = new Set([1, 2, 3, 4, 5, 6, OWN_MEDIA_PLAYER]);
 
 const RESUME_HINT_MS = 10_000;
 
@@ -767,6 +776,12 @@ export const PlayerSection = forwardRef<
   const currentBgAudio =
     bgAudio && bgAudio.url === bgAudioCheckUrl ? bgAudio : null;
 
+  /** Our own licensed copy of this movie (see OWN_MEDIA_PLAYER), checked in the background too. */
+  const ownMediaCheckUrl =
+    vidsrcRef?.kind === "movie" ? `/api/own-media/${encodeURIComponent(vidsrcRef.tmdbId)}` : null;
+  const [ownMedia, setOwnMedia] = useState<{ url: string; fileUrl: string } | null>(null);
+  const currentOwnMedia = ownMedia && ownMedia.url === ownMediaCheckUrl ? ownMedia : null;
+
   const playerOrder = useMemo<
     readonly ProviderId[]
   >(
@@ -782,9 +797,9 @@ export const PlayerSection = forwardRef<
         ...(currentBgAudio?.embedUrl ? [BG_AUDIO_PLAYER] : []),
         ...(currentBgAudio?.filmi2kEmbedUrl ? [BG_AUDIO_PLAYER_2] : []),
       ];
-      return [...bgAudioPlayers, ...embeds];
+      return [...(currentOwnMedia ? [OWN_MEDIA_PLAYER] : []), ...bgAudioPlayers, ...embeds];
     },
-    [hasOwnSubtitles, currentBgAudio]
+    [hasOwnSubtitles, currentBgAudio, currentOwnMedia]
   );
 
   /** More players than fit next to the picker's title — see its layout. */
@@ -841,7 +856,7 @@ export const PlayerSection = forwardRef<
   useWatchProgressRecorder(vidsrcRef, activePlayer, hasStarted, progressMeta);
   useEstimatedProgressRecorder(
     vidsrcRef,
-    hasStarted && BG_AUDIO_PLAYERS.has(activePlayer),
+    hasStarted && BG_AUDIO_PLAYERS.has(activePlayer) && activePlayer !== OWN_MEDIA_PLAYER,
     resumeSeconds,
     frameRef,
     progressMeta
@@ -1128,13 +1143,13 @@ export const PlayerSection = forwardRef<
         if (!embedUrl && !filmi2kEmbedUrl) {
           // A series' next episode without a dub, while the dubbed player of
           // the previous one was selected: back to the first regular player.
-          if (BG_AUDIO_PLAYERS.has(activePlayerRef.current)) setActivePlayer(1);
+          if (activePlayerRef.current === BG_AUDIO_PLAYER || activePlayerRef.current === BG_AUDIO_PLAYER_2) setActivePlayer(1);
           return;
         }
         // Warm the connection now, so Play doesn't wait for DNS + TLS.
         preconnect(new URL(embedUrl || filmi2kEmbedUrl).origin);
         setBgAudio({ url, embedUrl, filmi2kEmbedUrl });
-        if (!hasStartedRef.current && !userChangedPlayerRef.current) {
+        if (!hasStartedRef.current && !userChangedPlayerRef.current && activePlayerRef.current !== OWN_MEDIA_PLAYER) {
           setActivePlayer(embedUrl ? BG_AUDIO_PLAYER : BG_AUDIO_PLAYER_2);
         }
       })
@@ -1146,6 +1161,44 @@ export const PlayerSection = forwardRef<
       cancelled = true;
     };
   }, [bgAudioCheckUrl]);
+
+  /** Our own copy (OWN_MEDIA_PLAYER): when there is one, it becomes player 1 and is selected. */
+  useEffect(() => {
+    if (!ownMediaCheckUrl) return;
+    let cancelled = false;
+    const url = ownMediaCheckUrl;
+    fetch(url, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { url?: string } | null) => {
+        if (cancelled) return;
+        if (!data?.url) {
+          // Another movie, without a copy of ours, while ours was selected.
+          if (activePlayerRef.current === OWN_MEDIA_PLAYER) setActivePlayer(1);
+          return;
+        }
+        preconnect(new URL(data.url).origin);
+        setOwnMedia({ url, fileUrl: data.url });
+        if (!hasStartedRef.current && !userChangedPlayerRef.current) setActivePlayer(OWN_MEDIA_PLAYER);
+      })
+      .catch(() => {
+        // No own copy this time; the other players are there.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ownMediaCheckUrl]);
+
+  /** Our player page says the file won't play here: move on to the next player. */
+  useEffect(() => {
+    if (activePlayer !== OWN_MEDIA_PLAYER) return;
+    function handleMessage(event: MessageEvent) {
+      if (event.origin !== window.location.origin || (event.data as { type?: string } | null)?.type !== "BG_AUDIO_FAILED") return;
+      const next = playerOrder.find((provider) => provider !== OWN_MEDIA_PLAYER);
+      if (next) setActivePlayer(next);
+    }
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [activePlayer, playerOrder]);
 
   /**
    * Build all the player URLs.
@@ -1217,6 +1270,9 @@ export const PlayerSection = forwardRef<
     6: player6Url,
     7: currentBgAudio?.embedUrl || null,
     8: currentBgAudio?.filmi2kEmbedUrl || null,
+    9: currentOwnMedia
+      ? ownPlayerUrl(currentOwnMedia.fileUrl, { subtitleUrl: hasOwnSubtitles ? subtitleUrl : undefined, title, startAt })
+      : null,
   };
   const activeSrc = playerUrls[activePlayer] || player1Url;
 
@@ -1247,7 +1303,8 @@ export const PlayerSection = forwardRef<
    * that's what <AdblockPrompt> is for.
    */
   useEffect(() => {
-    if (!hasStarted || isSandboxed) return;
+    // Our own player page has no ads to guard against.
+    if (!hasStarted || isSandboxed || activePlayer === OWN_MEDIA_PLAYER) return;
 
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
@@ -1258,7 +1315,7 @@ export const PlayerSection = forwardRef<
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () =>
       window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [hasStarted, isSandboxed]);
+  }, [hasStarted, isSandboxed, activePlayer]);
 
   /**
    * Show loader whenever iframe source changes.
@@ -1396,7 +1453,6 @@ export const PlayerSection = forwardRef<
               season={vidsrcRef.kind === "tv" ? vidsrcRef.season : undefined}
               episode={vidsrcRef.kind === "tv" ? vidsrcRef.episode : undefined}
             />
-            {vidsrcRef.kind === "movie" && <AdminSelfHostedTest key={vidsrcRef.tmdbId} tmdbId={vidsrcRef.tmdbId} />}
           </>
         )}
 
@@ -1458,6 +1514,7 @@ export const PlayerSection = forwardRef<
                     provider === 4 ||
                     provider === 5 ||
                     provider === 6 ||
+                    provider === OWN_MEDIA_PLAYER ||
                     (provider === 1 && vidsrcUsesOurSubs) ||
                     (provider === 2 && vidfastUsesOurSubs));
                 return (

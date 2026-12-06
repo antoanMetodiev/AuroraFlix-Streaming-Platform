@@ -42,6 +42,8 @@ export type PresignInput = {
   secretAccessKey: string;
   /** Seconds the link works, 1–604800 (7 days). */
   expiresIn: number;
+  /** Extra query parameters, signed with the rest (e.g. ListObjectsV2: {"list-type": "2"}). */
+  query?: Record<string, string>;
   now?: Date;
 };
 
@@ -58,10 +60,14 @@ export async function presignSignature(input: PresignInput): Promise<{ query: st
     ["X-Amz-Date", stamp],
     ["X-Amz-Expires", String(Math.max(1, Math.min(604800, Math.floor(input.expiresIn))))],
     ["X-Amz-SignedHeaders", "host"],
+    ...Object.entries(input.query ?? {}),
   ];
+  // Sorted by encoded name (then value), as SigV4 wants: not by the whole
+  // "k=v" string, where "=" would sort after "-".
   const query = params
-    .map(([k, v]) => `${s3Encode(k)}=${s3Encode(v)}`)
-    .sort()
+    .map(([k, v]) => [s3Encode(k), s3Encode(v)] as const)
+    .sort(([ak, av], [bk, bv]) => (ak < bk ? -1 : ak > bk ? 1 : av < bv ? -1 : av > bv ? 1 : 0))
+    .map(([k, v]) => `${k}=${v}`)
     .join("&");
   const canonicalRequest = ["GET", canonicalUri, query, `host:${input.host}\n`, "host", "UNSIGNED-PAYLOAD"].join("\n");
   const stringToSign = ["AWS4-HMAC-SHA256", stamp, scope, await sha256Hex(canonicalRequest)].join("\n");
