@@ -1,0 +1,23 @@
+// aurora-failover: every minute picks Oracle (Node on the VM) or the lumoflix
+// Worker for auroraflix.cloud by adding/removing one Workers route. See failover.ts.
+//   Deploy: npx wrangler deploy -c deploy/failover/wrangler.jsonc   (from my-app)
+//   Secret: npx wrangler secret put CF_API_TOKEN --name aurora-failover
+//           (a token with only "Zone → Workers Routes: Edit" on auroraflix.cloud)
+//   Pin a side: set MODE to "worker" or "oracle" below and deploy; "auto" = normal.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "aurora-failover",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "MODE": "auto",
+    "ZONE_ID": "00ba517a650034fe7b740a079abe1163",
+    "ROUTE_PATTERN": "auroraflix.cloud/*",
+    "WORKER_SCRIPT": "lumoflix",
+    "HEALTH_URLS": "https://next.auroraflix.cloud/healthz,https://next.auroraflix.cloud/"
+  }
+}
