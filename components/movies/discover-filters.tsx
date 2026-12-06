@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AudioLines, SlidersHorizontal, Tv, User, X } from "lucide-react";
+import { ArrowRight, AudioLines, SlidersHorizontal, Sparkles, Tv, User, X } from "lucide-react";
 import { FaFacebook, FaInstagram, FaTwitter, FaYoutube } from "react-icons/fa";
 import { ModernSelect } from "@/components/ui/modern-select";
 import { useIsAdmin } from "@/lib/use-admin";
@@ -36,7 +36,7 @@ const SOCIAL_LINKS = [
   { key: "youtubeChannel", Icon: FaYoutube, href: (v: string) => `https://www.youtube.com/${v}`, hover: "hover:text-[#ff0000]" },
 ] as const satisfies { key: keyof Actor; Icon: typeof FaInstagram; href: (value: string) => string; hover: string }[];
 
-type Filters = { genre?: string; year?: string; actor?: string; sort?: SortOption; bgAudio?: boolean; network?: string };
+type Filters = { genre?: string; year?: string; actor?: string; about?: string; sort?: SortOption; bgAudio?: boolean; network?: string };
 
 export function DiscoverFilters({
   type,
@@ -44,6 +44,7 @@ export function DiscoverFilters({
   genre,
   year,
   actor,
+  about,
   sort,
   bgAudio,
   network,
@@ -57,6 +58,8 @@ export function DiscoverFilters({
   genre?: string;
   year?: string;
   actor?: string;
+  /** Search by description (?about=…), ranked by meaning. */
+  about?: string;
   sort?: SortOption;
   /** Movies only: just the ones with a Bulgarian dub. */
   bgAudio?: boolean;
@@ -69,6 +72,7 @@ export function DiscoverFilters({
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [actorDraft, setActorDraft] = useState(actor ?? "");
+  const [aboutDraft, setAboutDraft] = useState(about ?? "");
   const [suggestions, setSuggestions] = useState<Actor[]>([]);
   const [isSuggestOpen, setIsSuggestOpen] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
@@ -148,22 +152,23 @@ export function DiscoverFilters({
   }, [isSuggestOpen]);
 
   const navigate = (next: Filters) => {
-    const merged: Filters = { genre, year, actor, sort, bgAudio, network, ...next };
+    const merged: Filters = { genre, year, actor, about, sort, bgAudio, network, ...next };
     const params = new URLSearchParams();
     if (merged.genre) params.set("genre", merged.genre);
     if (merged.year) params.set("year", merged.year);
     if (merged.actor) params.set("actor", merged.actor);
+    if (merged.about) params.set("about", merged.about);
     if (merged.sort && merged.sort !== "newest") params.set("sort", merged.sort);
     if (merged.network) params.set("network", merged.network);
 
     // БГ аудио has its own page (/movies/bg-audio) — the other filters ride along.
     const path = merged.bgAudio ? `/${type}/bg-audio` : `/${type}`;
     const query = params.toString();
-    track("filters_applied", { type, genre: merged.genre, year: merged.year, actor: merged.actor, sort: merged.sort, network: merged.network, bg_audio: Boolean(merged.bgAudio) });
+    track("filters_applied", { type, genre: merged.genre, year: merged.year, actor: merged.actor, about: merged.about, sort: merged.sort, network: merged.network, bg_audio: Boolean(merged.bgAudio) });
     router.push(query ? `${path}?${query}` : path);
   };
 
-  const activeCount = [genre, year, actor, sort && sort !== "newest" ? sort : undefined, bgAudio, network].filter(Boolean).length;
+  const activeCount = [genre, year, actor, about, sort && sort !== "newest" ? sort : undefined, bgAudio, network].filter(Boolean).length;
 
   const sortOptions = [
     { value: "newest", label: t("filters.sortNewest") },
@@ -177,6 +182,43 @@ export function DiscoverFilters({
   ];
 
   const yearOptions = [{ value: "", label: t("filters.allYears") }, ...filterYears(years, year).map((y) => ({ value: y, label: y }))];
+
+  const submitAbout = () => {
+    const clean = aboutDraft.split(/\s+/).filter(Boolean).join(" ").slice(0, 200);
+    setAboutDraft(clean);
+    navigate({ about: clean || undefined });
+  };
+
+  // Search by description: its own full-width row above the other filters.
+  const aboutField = (
+    <form
+      role="search"
+      data-about-search
+      onSubmit={(event) => {
+        event.preventDefault();
+        submitAbout();
+      }}
+      className="relative flex w-full items-center"
+    >
+      <Sparkles size={15} className="pointer-events-none absolute left-4 z-10 text-foreground/40" />
+      <input
+        value={aboutDraft}
+        onChange={(event) => setAboutDraft(event.target.value)}
+        maxLength={200}
+        enterKeyHint="search"
+        aria-label={t("filters.about")}
+        placeholder={t("filters.aboutPlaceholder")}
+        className="w-full rounded-full border border-foreground/10 bg-foreground/5 py-2.5 pr-12 pl-10 text-sm text-foreground placeholder:text-foreground/35 backdrop-blur-md transition-all duration-300 outline-none focus-visible:border-transparent focus-visible:bg-foreground/10 focus-visible:shadow-[0_0_0_2px_#ffffff]"
+      />
+      <button
+        type="submit"
+        aria-label={t("filters.aboutSubmit")}
+        className="absolute right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-neutral-900 transition-transform duration-200 hover:scale-105"
+      >
+        <ArrowRight size={15} />
+      </button>
+    </form>
+  );
 
   const controls = (
     <>
@@ -331,6 +373,9 @@ export function DiscoverFilters({
 
   return (
     <div className="mx-auto mt-6 w-[94%] sm:mt-10">
+      {/* Always visible (phones too): the search people type a sentence into. */}
+      <div className="mb-3 lg:max-w-2xl">{aboutField}</div>
+
       <div className="flex items-center gap-3 lg:hidden">
         <button
           type="button"
@@ -412,6 +457,16 @@ export function DiscoverFilters({
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {genre && (
             <FilterChip label={`${t("filters.genre")}: ${genreName(genre)}`} onRemove={() => navigate({ genre: undefined })} removeLabel={t("filters.removeFilter")} />
+          )}
+          {about && (
+            <FilterChip
+              label={`${t("filters.about")}: ${about}`}
+              onRemove={() => {
+                setAboutDraft("");
+                navigate({ about: undefined });
+              }}
+              removeLabel={t("filters.removeFilter")}
+            />
           )}
           {year && <FilterChip label={`${t("filters.year")}: ${year}`} onRemove={() => navigate({ year: undefined })} removeLabel={t("filters.removeFilter")} />}
           {actor && (

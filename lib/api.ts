@@ -178,6 +178,12 @@ export type DiscoverFilters = {
   genre?: string;
   year?: string;
   actor?: string;
+  /**
+   * Search by description (2026-12-06): movies-svc / series-svc rank the
+   * titles by meaning (internal/semantic, embeddings on the Oracle VM); the
+   * other filters then apply to the closest ones, best match first.
+   */
+  about?: string;
   /** Series only: exact TMDB network name (the movies service ignores it). */
   network?: string;
   sort?: SortOption;
@@ -185,11 +191,18 @@ export type DiscoverFilters = {
   bgAudio?: boolean;
 };
 
+/** Same as the services' semantic.CleanQuery: one space between words, 200 chars at most. */
+export function cleanAbout(about?: string): string | undefined {
+  const clean = about?.split(/\s+/).filter(Boolean).join(" ").slice(0, 200);
+  return clean || undefined;
+}
+
 function discoverParams(filters: DiscoverFilters, page: number) {
   return {
     genre: filters.genre,
     year: filters.year,
     actorName: filters.actor,
+    about: cleanAbout(filters.about),
     network: filters.network,
     sort: filters.sort,
     audio: filters.bgAudio ? "bg" : undefined,
@@ -245,11 +258,11 @@ function yearList(data: unknown): string[] {
 }
 
 export async function getMoviesDiscoverCount(filters: DiscoverFilters): Promise<number> {
-  return getCount("/discover-movies-count", { genre: filters.genre, year: filters.year, actorName: filters.actor, audio: filters.bgAudio ? "bg" : undefined }, LISTING_CACHE_TTL_S);
+  return getCount("/discover-movies-count", { genre: filters.genre, year: filters.year, actorName: filters.actor, about: cleanAbout(filters.about), audio: filters.bgAudio ? "bg" : undefined }, LISTING_CACHE_TTL_S);
 }
 
 export async function getSeriesDiscoverCount(filters: DiscoverFilters): Promise<number> {
-  return getCount("/discover-series-count", { genre: filters.genre, year: filters.year, actorName: filters.actor, network: filters.network, audio: filters.bgAudio ? "bg" : undefined }, LISTING_CACHE_TTL_S);
+  return getCount("/discover-series-count", { genre: filters.genre, year: filters.year, actorName: filters.actor, network: filters.network, about: cleanAbout(filters.about), audio: filters.bgAudio ? "bg" : undefined }, LISTING_CACHE_TTL_S);
 }
 
 export async function searchMovies(title: string): Promise<Movie[]> {

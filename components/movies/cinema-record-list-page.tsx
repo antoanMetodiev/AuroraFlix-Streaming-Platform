@@ -30,6 +30,7 @@ export async function CinemaRecordListPage({
   genre,
   year,
   actor,
+  about,
   network,
   sort,
   bgAudio,
@@ -43,6 +44,8 @@ export async function CinemaRecordListPage({
   genre?: string;
   year?: string;
   actor?: string;
+  /** Search by description (?about=…): ranked by meaning, see lib/api.ts. */
+  about?: string;
   /** Series only: one of the top networks (?network=Netflix). */
   network?: string;
   sort?: SortOption;
@@ -69,7 +72,7 @@ export async function CinemaRecordListPage({
       <article className="relative flex flex-1 flex-col">
         <div className="flex-1">
           {/* Title search stays its own separate, unfiltered flow — no discover filters shown there. */}
-          {!searchTitle && <DiscoverFilters type={listType} years={years} genre={genre} year={year} actor={actor} network={network} sort={sort} bgAudio={bgAudio} subs={subs} />}
+          {!searchTitle && <DiscoverFilters type={listType} years={years} genre={genre} year={year} actor={actor} about={about} network={network} sort={sort} bgAudio={bgAudio} subs={subs} />}
 
           {/*
            * Keyed by every param that changes the result set, so React treats a
@@ -82,12 +85,12 @@ export async function CinemaRecordListPage({
             <AdminSubtitleResults type={type} kind={subs} page={currentPage} />
           ) : (
           <Suspense
-            key={`${type}-${genre ?? ""}-${year ?? ""}-${actor ?? ""}-${network ?? ""}-${sort ?? ""}-${bgAudio ? "bg" : ""}-${searchTitle ?? ""}-${currentPage}`}
+            key={`${type}-${genre ?? ""}-${year ?? ""}-${actor ?? ""}-${about ?? ""}-${network ?? ""}-${sort ?? ""}-${bgAudio ? "bg" : ""}-${searchTitle ?? ""}-${currentPage}`}
             // Screen-high with the spinner near the top: the genre links and
             // footer below stay off screen, so nothing jumps when the results land.
             fallback={<Loader className="min-h-[100svh] justify-start! pt-[18vh]!" />}
           >
-            <CinemaRecordResults type={type} genre={genre} year={year} actor={actor} network={network} sort={sort} bgAudio={bgAudio} searchTitle={searchTitle} page={currentPage} />
+            <CinemaRecordResults type={type} genre={genre} year={year} actor={actor} about={about} network={network} sort={sort} bgAudio={bgAudio} searchTitle={searchTitle} page={currentPage} />
           </Suspense>
           )}
         </div>
@@ -103,6 +106,7 @@ async function CinemaRecordResults({
   genre,
   year,
   actor,
+  about,
   network,
   sort,
   bgAudio,
@@ -113,6 +117,7 @@ async function CinemaRecordResults({
   genre?: string;
   year?: string;
   actor?: string;
+  about?: string;
   network?: string;
   sort?: SortOption;
   bgAudio?: boolean;
@@ -128,7 +133,7 @@ async function CinemaRecordResults({
     records = allMatches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     totalPages = Math.max(1, Math.ceil(allMatches.length / PAGE_SIZE));
   } else {
-    const filters = { genre, year, actor, network, sort, bgAudio };
+    const filters = { genre, year, actor, about, network, sort, bgAudio };
     const [pageRecords, count] =
       type === "movie"
         ? await Promise.all([getMoviesDiscover(filters, page), getMoviesDiscoverCount(filters)])
@@ -148,6 +153,7 @@ async function CinemaRecordResults({
     if (genre) filterQuery.set("genre", genre);
     if (year) filterQuery.set("year", year);
     if (actor) filterQuery.set("actor", actor);
+    if (about) filterQuery.set("about", about);
     if (network) filterQuery.set("network", network);
     if (sort && sort !== "newest") filterQuery.set("sort", sort);
   }

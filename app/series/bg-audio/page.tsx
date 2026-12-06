@@ -11,24 +11,25 @@ import { listingMetadata } from "@/lib/seo";
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ genre?: string; year?: string; actor?: string; sort?: string; page?: string }>;
+  searchParams: Promise<{ genre?: string; year?: string; actor?: string; about?: string; sort?: string; page?: string }>;
 }): Promise<Metadata> {
-  const { genre, year, actor, sort, page } = await searchParams;
-  return listingMetadata({ type: "series", page, bgAudio: true, genre, filtered: Boolean(year || actor || sort) });
+  const { genre, year, actor, about, sort, page } = await searchParams;
+  return listingMetadata({ type: "series", page, bgAudio: true, genre, filtered: Boolean(about || year || actor || sort) });
 }
 
 export default async function SeriesBgAudioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ genre?: string; year?: string; actor?: string; sort?: string; page?: string }>;
+  searchParams: Promise<{ genre?: string; year?: string; actor?: string; about?: string; sort?: string; page?: string }>;
 }) {
-  const { genre, year, actor, sort, page } = await searchParams;
+  const { genre, year, actor, about, sort, page } = await searchParams;
   return (
     <CinemaRecordListPage
       type="series"
       genre={genre}
       year={year}
       actor={actor}
+      about={about}
       sort={sort as SortOption | undefined}
       bgAudio
       page={Number(page) || 1}

@@ -7,24 +7,25 @@ import { isTopNetwork } from "@/lib/networks";
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ genre?: string; year?: string; actor?: string; network?: string; sort?: string; audio?: string; page?: string }>;
+  searchParams: Promise<{ genre?: string; year?: string; actor?: string; about?: string; network?: string; sort?: string; audio?: string; page?: string }>;
 }): Promise<Metadata> {
-  const { genre, year, actor, network, sort, audio, page } = await searchParams;
-  return listingMetadata({ type: "series", page, bgAudio: audio === "bg", genre, filtered: Boolean(year || actor || network || sort || (genre && audio !== "bg")) });
+  const { genre, year, actor, about, network, sort, audio, page } = await searchParams;
+  return listingMetadata({ type: "series", page, bgAudio: audio === "bg", genre, filtered: Boolean(about || year || actor || network || sort || (genre && audio !== "bg")) });
 }
 
 export default async function SeriesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ genre?: string; year?: string; actor?: string; network?: string; sort?: string; audio?: string; page?: string; subs?: string }>;
+  searchParams: Promise<{ genre?: string; year?: string; actor?: string; about?: string; network?: string; sort?: string; audio?: string; page?: string; subs?: string }>;
 }) {
-  const { genre, year, actor, network, sort, audio, page, subs } = await searchParams;
+  const { genre, year, actor, about, network, sort, audio, page, subs } = await searchParams;
   return (
     <CinemaRecordListPage
       type="series"
       genre={genre}
       year={year}
       actor={actor}
+      about={about}
       network={isTopNetwork(network) ? network : undefined}
       sort={sort as SortOption | undefined}
       bgAudio={audio === "bg"}
