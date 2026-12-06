@@ -12,6 +12,7 @@ import handler from "./.open-next/worker.js";
 import { SENTRY_DATA_COLLECTION, SENTRY_DSN, SENTRY_IGNORE_ERRORS } from "./lib/sentry-config";
 import { runWithLedger, servedByHeader } from "./lib/served-by";
 import { isStorable, pageCachePlan, servedFromCache, storedHeaders } from "./lib/page-cache";
+import { checkRateLimit } from "./lib/rate-limit";
 
 // Durable Objects and anything else the generated worker exports.
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- the file only exists after a build, so expect-error would fail once it does
@@ -46,6 +47,10 @@ type Ctx = { waitUntil?: (promise: Promise<unknown>) => void };
 const withPageCache = {
   ...(handler as object),
   async fetch(request: Request, env: unknown, ctx: unknown): Promise<Response> {
+    // Over the per-IP limit → a 429 before Next renders anything (lib/rate-limit.ts).
+    const limited = await checkRateLimit(request, env);
+    if (limited) return limited;
+
     let plan: ReturnType<typeof pageCachePlan> = null;
     try {
       plan = pageCachePlan(request, (env as Env | undefined)?.CF_VERSION_METADATA?.id ?? "");

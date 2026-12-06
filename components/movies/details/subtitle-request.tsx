@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import { track } from "@/lib/analytics";
 
-type Status = "searching" | "queued" | "done" | "none" | "limited" | "error";
+type Status = "searching" | "queued" | "done" | "none" | "limited" | "throttled" | "error";
 
 /** How often to look again while a request is open. */
 const POLL_MS: Partial<Record<Status, number>> = { searching: 5_000, queued: 60_000 };
@@ -85,8 +85,10 @@ export function SubtitleRequest({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(params)),
       });
-      const data = (await response.json().catch(() => null)) as { status?: Status } | null;
-      const next: Status = response.status === 429 ? "limited" : data?.status ?? "error";
+      const data = (await response.json().catch(() => null)) as { status?: Status; error?: string } | null;
+      // "rate_limited" = too many tries in a minute (worker.ts); any other 429 = today's limit.
+      const next: Status =
+        response.status === 429 ? (data?.error === "rate_limited" ? "throttled" : "limited") : data?.status ?? "error";
       setState({ key, status: response.ok || response.status === 429 ? next : "error" });
       track("subtitles_requested", { status: next });
       if (next === "done") onReady();
@@ -119,11 +121,13 @@ export function SubtitleRequest({
   } else if (status === "limited") {
     icon = <Info size={20} />;
     text = t("subRequest.limited");
+  } else if (status === "throttled") {
+    text = t("common.rateLimited");
   } else if (status === "error") {
     text = t("subRequest.error");
   }
 
-  const canAsk = !busy && (status === null || status === "error");
+  const canAsk = !busy && (status === null || status === "error" || status === "throttled");
 
   return (
     <div className="mb-4 flex w-full max-w-[80rem] flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">

@@ -27,7 +27,7 @@ export function CommentsSection({ recordId, type }: { recordId: string; type: "m
 
   const [draft, setDraft] = useState("");
   const [isPosting, setIsPosting] = useState(false);
-  const [postError, setPostError] = useState(false);
+  const [postError, setPostError] = useState<false | "failed" | "limited">(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
@@ -153,6 +153,10 @@ export function CommentsSection({ recordId, type }: { recordId: string; type: "m
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, recordId, commentText }),
       });
+      if (response.status === 429) {
+        setPostError("limited");
+        return;
+      }
       if (!response.ok) throw new Error("failed");
       track("comment_posted", { type, record_id: recordId, length: commentText.length });
 
@@ -167,7 +171,7 @@ export function CommentsSection({ recordId, type }: { recordId: string; type: "m
       const freshReactions = await loadReactions(refreshed.map((comment) => comment.id));
       setReactions(freshReactions);
     } catch {
-      setPostError(true);
+      setPostError("failed");
     } finally {
       setIsPosting(false);
     }
@@ -269,7 +273,7 @@ export function CommentsSection({ recordId, type }: { recordId: string; type: "m
                   {isPosting ? <Spinner size={16} /> : <Send size={16} />}
                 </button>
               </div>
-              {postError && <p className="mt-2 text-xs text-red-400">{t("comments.postError")}</p>}
+              {postError && <p className="mt-2 text-xs text-red-400">{t(postError === "limited" ? "common.rateLimited" : "comments.postError")}</p>}
             </div>
           </form>
         ) : (

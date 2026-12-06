@@ -57,9 +57,9 @@ export function AutoOrderNotice({ type, query }: { type: "movie" | "series"; que
     }
 
     (type === "movie" ? orderMovie(query) : orderSeries(query))
-      .catch(() => false)
-      .then((ok) => {
-        if (!ok) {
+      .catch(() => "error" as const)
+      .then((result) => {
+        if (result !== "ok") {
           setStatus("error");
           return;
         }

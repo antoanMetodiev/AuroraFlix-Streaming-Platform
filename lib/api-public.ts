@@ -102,14 +102,17 @@ export async function getActorLatestWorksClient(imdbId: string): Promise<ActorLa
   return (await response.json()) as ActorLatestWork[];
 }
 
-async function requestRecord(path: string, recordName: string): Promise<boolean> {
+/** "limited" = too many tries in a short time (worker.ts rate limit, a 429). */
+export type OrderResult = "ok" | "limited" | "error";
+
+async function requestRecord(path: string, recordName: string): Promise<OrderResult> {
   const response = await fetch(`${PROXY_BASE_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ recordName }),
   });
   track("title_requested", { path, ok: response.ok });
-  return response.ok;
+  return response.ok ? "ok" : response.status === 429 ? "limited" : "error";
 }
 
 export const orderMovie = (recordName: string) => requestRecord("/search-movies", recordName);

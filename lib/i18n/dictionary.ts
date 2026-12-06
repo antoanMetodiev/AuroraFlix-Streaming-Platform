@@ -753,6 +753,10 @@ export const dictionary = {
   "playlists.noneVisible": { en: "No public playlists to show.", bg: "Няма публични плейлисти за показване." },
 
   "common.noResults": { en: "No results found", bg: "Няма намерени резултати" },
+  "common.rateLimited": {
+    en: "Too many tries in a short time. Wait a minute and try again.",
+    bg: "Твърде много опити за кратко време. Изчакай минута и опитай пак.",
+  },
   "common.noResultsDesc": { en: "Try a different search or pick another genre.", bg: "Пробвай друго търсене или избери друг жанр." },
   "search.autoOrderTitle": { en: "Nothing found for “{query}”", bg: "Няма резултати за „{query}“" },
   "search.autoOrderSending": { en: "Requesting it for the catalog…", bg: "Изпращаме заявка да бъде добавено…" },

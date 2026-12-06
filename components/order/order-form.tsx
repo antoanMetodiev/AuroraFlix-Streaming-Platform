@@ -8,7 +8,7 @@ import { getOrderCooldownRemaining, startOrderCooldown } from "@/lib/order";
 import { Spinner } from "@/components/ui/loader";
 import { useTranslation } from "@/lib/i18n/locale-context";
 
-type Status = "idle" | "sending" | "success" | "error";
+type Status = "idle" | "sending" | "success" | "limited" | "error";
 
 export function OrderForm({ type }: { type: "movie" | "series" }) {
   const { t } = useTranslation();
@@ -39,12 +39,12 @@ export function OrderForm({ type }: { type: "movie" | "series" }) {
     setIsSubmitting(true);
     setStatus("sending");
 
-    const ok = type === "movie" ? await orderMovie(title) : await orderSeries(title);
-    if (ok) markCatalogFresh();
+    const result = type === "movie" ? await orderMovie(title) : await orderSeries(title);
+    if (result === "ok") markCatalogFresh();
 
     setIsSubmitting(false);
     setRemaining(startOrderCooldown());
-    setStatus(ok ? "success" : "error");
+    setStatus(result === "ok" ? "success" : result === "limited" ? "limited" : "error");
   };
 
   const message =
@@ -54,8 +54,10 @@ export function OrderForm({ type }: { type: "movie" | "series" }) {
         ? type === "movie"
           ? t("order.successMovies")
           : t("order.successSeries")
-        : status === "error"
-          ? t("order.error")
+        : status === "limited"
+          ? t("common.rateLimited")
+          : status === "error"
+            ? t("order.error")
           : t("order.idleMessage");
 
   return (

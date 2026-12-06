@@ -8,6 +8,16 @@
   "compatibility_flags": ["nodejs_compat"],
   // Sentry tags events with the Worker version as the release.
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  // Per-IP limits for /api/* (lib/rate-limit.ts, checked in worker.ts).
+  // Keep limit/period in step with RULES there (lib/rate-limit.test.ts checks).
+  "ratelimits": [
+    // Orders, "check for new episodes", actor fetch, subtitle requests, assistant, contact.
+    { "name": "RL_EXPENSIVE", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    // Comments, likes, playlists, friends, watch progress…
+    { "name": "RL_WRITE", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
+    // Every GET under /api/: generous, only stops scraping and loops.
+    { "name": "RL_READ", "namespace_id": "1003", "simple": { "limit": 150, "period": 10 } }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
