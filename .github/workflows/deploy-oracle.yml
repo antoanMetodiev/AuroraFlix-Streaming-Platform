@@ -1,0 +1,42 @@
+name: Deploy to Oracle (Node server)
+
+# The site runs as a Node server on the Oracle VM (deploy/oracle); the
+# Cloudflare Worker "lumoflix" is deployed by Workers Builds on the same push
+# and stays as the fallback. The code goes over SSH to /opt/auroraflix/deploy.sh,
+# which builds on the VM, restarts only "web" and rolls back if /healthz fails.
+# The deploy key can run nothing else (forced command).
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit -p .
+      - run: npm test
+
+  deploy-oracle:
+    needs: test
+    runs-on: ubuntu-latest
+    concurrency: oracle-deploy-web
+    steps:
+      - uses: actions/checkout@v5
+      - name: Deploy to Oracle
+        env:
+          DEPLOY_KEY: ${{ secrets.ORACLE_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+          HOST: ${{ secrets.ORACLE_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf "%s\n" "$DEPLOY_KEY" > ~/.ssh/oracle_deploy
+          chmod 600 ~/.ssh/oracle_deploy
+          printf "%s\n" "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          git archive --format=tar HEAD | ssh -i ~/.ssh/oracle_deploy -o BatchMode=yes -o ServerAliveInterval=30 "ubuntu@$HOST" "web $GITHUB_SHA"
