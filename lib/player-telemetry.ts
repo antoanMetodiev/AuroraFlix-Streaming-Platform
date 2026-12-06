@@ -3,7 +3,7 @@
  * position via `postMessage` to the parent window — undocumented, but
  * confirmed by capturing what each one actually sends:
  *
- *  - vidsrc2.ru: {type:"PLAYER_EVENT", data:{player_status, player_progress, player_duration}}
+ *  - vidsrc.sh (vidsrc2.ru until 2026-12-06): {type:"PLAYER_EVENT", data:{player_status, player_progress, player_duration}}
  *  - vidfast.vc: {type:"PLAYER_EVENT", data:{event, currentTime, duration, playing}}
  *  - cinesrc.st: {type:"cinesrc:timeupdate"|"cinesrc:play"|"cinesrc:pause"|"cinesrc:seeking"|"cinesrc:seeked", currentTime, duration}
  *
@@ -24,7 +24,7 @@ export type TelemetryUpdate = {
 
 /** The origin each provider's iframe actually loads from. */
 export const PLAYER_ORIGIN: Record<PlayerId, string> = {
-  1: "https://vidsrc2.ru",
+  1: "https://vidsrc.sh",
   2: "https://vidfast.vc",
   3: "https://cinesrc.st",
 };

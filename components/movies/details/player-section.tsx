@@ -140,7 +140,9 @@ function exitFullscreen() {
 const DEFAULT_SUBTITLE_LANG = "bg";
 
 /**
- * vidsrc.icu -> vidsrc2.ru
+ * vidsrc.icu -> vidsrc.sh (VidSrc's main domain; vidsrc.sh until 2026-12-06,
+ * an older mirror of the same player: same messages, same `sub_url`/`startAt`/
+ * `ds_lang`, checked side by side on Sugar Baby, 1267217).
  *
  * <SubtitleOverlay> never renders on this player. When we have our own
  * Bulgarian subtitles, they go straight into its own player via `sub_url`
@@ -156,7 +158,7 @@ const DEFAULT_SUBTITLE_LANG = "bg";
 function toPlayableUrl(videoUrl: string, subtitleUrl: string | undefined, startAt: string | undefined): string {
   const playableUrl = videoUrl.replace(
     "vidsrc.icu",
-    "vidsrc2.ru"
+    "vidsrc.sh"
   );
 
   return appendParams(playableUrl, {
@@ -196,7 +198,7 @@ const VIDFAST_THEME = "2980B9";
  * bundled track is left off to avoid two subtitles at once, and so is its
  * fullscreen button — ours takes its place, and theirs would fullscreen
  * just the iframe and hide our subtitles.
- * Otherwise, same as vidsrc2.ru above: ask it to preselect Bulgarian.
+ * Otherwise, same as vidsrc.sh above: ask it to preselect Bulgarian.
  */
 function toVidfastUrl(ref: VidsrcRef, withOwnSubtitles: boolean, startAt: string | undefined): string {
   const path =
@@ -230,7 +232,7 @@ function toVidfastUrl(ref: VidsrcRef, withOwnSubtitles: boolean, startAt: string
 
 /**
  * CineSrc — subtitles live inside its own player, like players 1–3 in the
- * picker (EmbedMaster, vidsrc2.ru, VidLink) — no <SubtitleOverlay> on it
+ * picker (EmbedMaster, vidsrc.sh, VidLink) — no <SubtitleOverlay> on it
  * any more (parked, see CINESRC_OVERLAY_PARKED below).
  *
  * Unlike those three, it can't be handed our own file: checked its player
@@ -305,7 +307,7 @@ function toVidlinkUrl(ref: VidsrcRef, subtitleUrl: string, startAt: string | und
  * and it opens on whatever server it picks first (often 720p). Neither can
  * be set from outside — no URL param, no postMessage command — so
  * <ManualSubtitlesHint> below tells the viewer to do both by hand.
- * `sub_url[]` has to be absolute, same as vidsrc2.ru's `sub_url`.
+ * `sub_url[]` has to be absolute, same as vidsrc.sh's `sub_url`.
  */
 function toEmbedmasterUrl(ref: VidsrcRef, subtitleUrl: string): string {
   const path =
@@ -501,7 +503,7 @@ function ResumeManualHint({ seconds }: { seconds: number }) {
  * without `allow-top-navigation` it can't send this tab to another site.
  *
  * Only CineSrc (3) and VidSpark (6, see below) play inside a sandbox. Checked 2026-10-11 on
- * Inception: vidsrc2.ru ("can't be embedded in a sandboxed frame"),
+ * Inception: vidsrc.sh ("can't be embedded in a sandboxed frame"),
  * VidFast and VidLink ("Please Disable Sandbox") and EmbedMaster
  * ("Sandbox detected") all refuse to start. Those get the
  * `beforeunload` guard in PlayerSection instead.
@@ -544,7 +546,7 @@ function NoAdsBanner() {
  * viewers know up front what, if anything, they'll have to do. Only while
  * we have our own subtitles for the title:
  * - "select": in the player's own captions menu, switched on by hand
- *   (EmbedMaster, vidsrc2.ru once its URL carries them)
+ *   (EmbedMaster, vidsrc.sh once its URL carries them)
  * - "builtin": built into the player (VidLink)
  * - "download": download ours and upload them into the player
  *   (CineSrc, VidSpark)
@@ -571,7 +573,7 @@ const VIDLINK_ENABLED = true;
  * just spins forever — no error, no event. It does post documented
  * `PLAYER_EVENT` messages ("play", "timeupdate", …) once the video really
  * runs, so if none arrives this long after it's opened, we move the viewer
- * to vidsrc2.ru (our subtitles switch on there by themselves).
+ * to vidsrc.sh (our subtitles switch on there by themselves).
  */
 const VIDLINK_ORIGIN = "https://vidlink.pro";
 const VIDLINK_START_TIMEOUT_MS = 15_000;
@@ -707,23 +709,23 @@ export const PlayerSection = forwardRef<
    * Only when we have our own Bulgarian subtitles: EmbedMaster is added
    * first and becomes the default (best picture; our subtitles go into its
    * own player, switched on by hand — see toEmbedmasterUrl), then
-   * vidsrc2.ru (ours in its own player, switched on by itself), then
+   * vidsrc.sh (ours in its own player, switched on by itself), then
    * VidLink (switched on by hand, while VIDLINK_ENABLED — and swapped for
-   * vidsrc2.ru automatically when it doesn't start). VidFast still gets
+   * vidsrc.sh automatically when it doesn't start). VidFast still gets
    * <SubtitleOverlay> (toggle/download/info + our fullscreen button) as a
    * fallback; CineSrc and VidSpark (Players 5 and 6 then) — both ad-free in
    * a sandbox — offer ours for upload into their own menus (see
    * toCinesrcUrl / toVidsparkUrl).
    *
-   * Without our subtitles it's just vidsrc2.ru, VidFast, CineSrc, VidSpark —
+   * Without our subtitles it's just vidsrc.sh, VidFast, CineSrc, VidSpark —
    * each with its own bundled subtitles.
    */
   const hasOwnSubtitles = Boolean(subtitleUrl);
 
   /**
-   * Whether vidsrc2.ru's URL carries our `sub_url`. Same rule as
+   * Whether vidsrc.sh's URL carries our `sub_url`. Same rule as
    * `vidfastUsesOurSubs` below: decided once, when the subtitle check
-   * resolves, and only if the viewer isn't already watching vidsrc2.ru by
+   * resolves, and only if the viewer isn't already watching vidsrc.sh by
    * then — adding it would reload the iframe mid-playback. (EmbedMaster
    * needs no such flag: it's only ever listed once our subtitles exist.)
    */
@@ -1055,7 +1057,7 @@ export const PlayerSection = forwardRef<
    * /api/subtitles/[tmdbId]/[season]/[episode]): picking another episode
    * starts over with no subtitles, and if the viewer was on EmbedMaster or
    * VidLink — which only exist with ours — and the new episode has none,
-   * they're put back on vidsrc2.ru.
+   * they're put back on vidsrc.sh.
    */
   useEffect(() => {
     if (!subtitleCheckUrl) return;
