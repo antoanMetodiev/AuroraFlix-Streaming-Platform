@@ -41,7 +41,7 @@ function rememberOrdered(key: string) {
 export function AutoOrderNotice({ type, query }: { type: "movie" | "series"; query: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const [status, setStatus] = useState<"sending" | "sent" | "error">("sending");
+  const [status, setStatus] = useState<"sending" | "sent" | "limited" | "error">("sending");
   const startedRef = useRef(false);
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export function AutoOrderNotice({ type, query }: { type: "movie" | "series"; que
       .catch(() => "error" as const)
       .then((result) => {
         if (result !== "ok") {
-          setStatus("error");
+          setStatus(result === "limited" ? "limited" : "error");
           return;
         }
         rememberOrdered(key);
@@ -108,9 +108,11 @@ export function AutoOrderNotice({ type, query }: { type: "movie" | "series"; que
         </>
       )}
 
-      {status === "error" && (
+      {(status === "error" || status === "limited") && (
         <>
-          <p className="text-sm leading-relaxed text-foreground/60">{t("search.autoOrderFailed")}</p>
+          <p className="text-sm leading-relaxed text-foreground/60">
+            {t(status === "limited" ? "common.rateLimited" : "search.autoOrderFailed")}
+          </p>
           <Link
             href={`/order/${type}`}
             className="mt-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-neutral-900 shadow-[0_8px_20px_-4px_rgba(255,255,255,0.4)] transition-transform duration-200 hover:-translate-y-0.5"

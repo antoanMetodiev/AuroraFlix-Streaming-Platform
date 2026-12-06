@@ -53,6 +53,8 @@ export function ruleFor(method: string, pathname: string): RateLimitRule | null 
   return RULES.write;
 }
 
+export const RATE_LIMITED_HEADER = "X-Rate-Limited";
+
 /** The body every limited request gets; the site's UI keys its message on `error`. */
 export function rateLimitedResponse(rule: RateLimitRule): Response {
   return new Response(JSON.stringify({ error: "rate_limited", retryAfter: rule.period }), {
@@ -60,6 +62,8 @@ export function rateLimitedResponse(rule: RateLimitRule): Response {
     headers: {
       "Content-Type": "application/json",
       "Retry-After": String(rule.period),
+      // Tells the browser (lib/rate-limit-notice.ts) it's this limiter, not some other 429.
+      [RATE_LIMITED_HEADER]: "1",
       "Cache-Control": "no-store",
     },
   });
