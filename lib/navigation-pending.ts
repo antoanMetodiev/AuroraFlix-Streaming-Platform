@@ -1,9 +1,9 @@
 /**
- * Which link navigations are still waiting for their page (2026-12-06): our
- * Link wrapper (components/ui/link.tsx) reports each one through
- * next/link's useLinkStatus, and <NavigationLoader> shows a spinner screen
- * while any is pending. Only navigations to another page count — a change
- * of the query alone (pagination, genre filters) stays quiet, as before.
+ * Is a page navigation on its way (2026-12-06)? A plain click on our Link to
+ * another page starts one (components/ui/link.tsx); <NavigationLoader> shows
+ * the spinner screen while it's pending and ends them all once the new
+ * page's path is there. Only another page counts — a change of the query
+ * alone (pagination, genre filters) stays quiet, as before.
  */
 
 type Listener = () => void;
@@ -23,6 +23,13 @@ export function startPendingNavigation(): () => void {
   return () => {
     if (pending.delete(token)) emit();
   };
+}
+
+/** The new page is there (or we gave up): nothing is pending any more. */
+export function endPendingNavigations() {
+  if (pending.size === 0) return;
+  pending.clear();
+  emit();
 }
 
 export function isNavigationPending(): boolean {
@@ -46,6 +53,8 @@ export function leadsToAnotherPage(href: string, current: { origin: string; path
     return false;
   }
   if (target.origin !== current.origin) return false;
+  // A file (the APK, a PDF…) is a download, not a page: nothing to wait for.
+  if (/\.[a-z0-9]{2,5}$/i.test(target.pathname)) return false;
   const trim = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);
   return trim(decodeURIComponentSafe(target.pathname)) !== trim(decodeURIComponentSafe(current.pathname));
 }

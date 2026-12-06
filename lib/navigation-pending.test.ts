@@ -1,11 +1,11 @@
 /**
- * Spinner screen while a link's next page loads (2026-12-06).
+ * Spinner screen between pages (2026-12-06).
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { isNavigationPending, leadsToAnotherPage, startPendingNavigation, subscribeNavigationPending } from "./navigation-pending.ts";
+import { endPendingNavigations, isNavigationPending, leadsToAnotherPage, startPendingNavigation, subscribeNavigationPending } from "./navigation-pending.ts";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const here = { origin: "https://auroraflix.cloud", pathname: "/movies" };
@@ -23,6 +23,12 @@ describe("which navigations get the spinner", () => {
     assert.equal(leadsToAnotherPage("/movies/?genre=drama", here), false);
     assert.equal(leadsToAnotherPage("?page=3", here), false);
     assert.equal(leadsToAnotherPage("#watch", here), false);
+  });
+
+  it("a file download does not; a title with a dot in it still does", () => {
+    assert.equal(leadsToAnotherPage("/downloads/auroraflix.apk", here), false);
+    assert.equal(leadsToAnotherPage("/bg-player.html#file=x", here), false);
+    assert.equal(leadsToAnotherPage("/movies/St.%20Elmo's%20Fire-11557", here), true);
   });
 
   it("other sites never do", () => {
@@ -50,21 +56,33 @@ describe("pending store", () => {
     assert.equal(calls, 4, "a second done() changes nothing");
     unsubscribe();
   });
+
+  it("the new page ends every pending navigation at once", () => {
+    startPendingNavigation();
+    startPendingNavigation();
+    endPendingNavigations();
+    assert.equal(isNavigationPending(), false);
+  });
 });
 
 describe("wiring", () => {
-  it("every Link reports its pending page through useLinkStatus", () => {
+  it("a plain click on our Link to another page starts it (not useLinkStatus: it never fired)", () => {
     const link = read("components/ui/link.tsx");
-    assert.match(link, /import NextLink, \{ useLinkStatus \} from "next\/link";/);
-    assert.match(link, /<PendingReporter href=/);
-    assert.match(link, /leadsToAnotherPage\(href, window\.location\)/);
+    assert.ok(!link.includes("useLinkStatus("));
+    assert.ok(
+      link.includes(
+        "if (isPlainNavigation(event, props.target) && !props.download && leadsToAnotherPage(href, window.location)) startPendingNavigation();",
+      ),
+    );
+    assert.ok(link.includes("event.button === 0"));
+    assert.ok(link.includes("!event.metaKey"));
   });
 
-  it("the loader is in the root layout, waits before showing, stays under the header", () => {
-    assert.match(read("app/layout.tsx"), /<NavigationLoader \/>/);
+  it("the loader: root layout, the details page's full-screen look, ends with the new path, never stuck", () => {
+    assert.ok(read("app/layout.tsx").includes("<NavigationLoader />"));
     const loader = read("components/layout/navigation-loader.tsx");
-    assert.match(loader, /NAVIGATION_LOADER_DELAY_MS = 200;/);
-    assert.match(loader, /z-\[35\]/);
-    assert.match(read("components/layout/header-island.tsx"), /fixed inset-x-0 top-0 z-40/);
+    assert.ok(loader.includes("return visible ? <FullScreenLoader /> : null;"));
+    assert.match(loader, /useEffect\(\(\) => \{\n\s*endPendingNavigations\(\);\n\s*\}, \[pathname\]\);/);
+    assert.ok(loader.includes("NAVIGATION_LOADER_MAX_MS = 20_000;"));
   });
 });

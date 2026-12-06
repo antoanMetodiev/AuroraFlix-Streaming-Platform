@@ -1,7 +1,7 @@
 "use client";
 
-import NextLink, { useLinkStatus } from "next/link";
-import { forwardRef, useEffect, useState, type ComponentProps } from "react";
+import NextLink from "next/link";
+import { forwardRef, useState, type ComponentProps, type MouseEvent } from "react";
 import { leadsToAnotherPage, startPendingNavigation } from "@/lib/navigation-pending";
 
 type Props = ComponentProps<typeof NextLink>;
@@ -21,11 +21,13 @@ type Props = ComponentProps<typeof NextLink>;
  *
  * An explicit `prefetch` prop is passed through untouched.
  *
- * Each link also reports while its next page is still loading (see
- * lib/navigation-pending.ts): <NavigationLoader> shows a spinner screen then.
+ * A plain click to another page also starts the spinner screen
+ * (<NavigationLoader>, lib/navigation-pending.ts) until that page shows.
+ * Not next/link's useLinkStatus: with our hover prefetch it hardly ever
+ * reported pending, so the spinner never showed (2026-12-06).
  */
 const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
-  { prefetch, onMouseEnter, onTouchStart, onFocus, children, ...props },
+  { prefetch, onMouseEnter, onTouchStart, onFocus, onClick, children, ...props },
   ref
 ) {
   const [intent, setIntent] = useState(false);
@@ -48,21 +50,28 @@ const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
         if (!intent) setIntent(true);
         onFocus?.(event);
       }}
+      onClick={(event) => {
+        onClick?.(event);
+        const href = typeof props.href === "string" ? props.href : (props.href.pathname ?? "");
+        if (isPlainNavigation(event, props.target) && !props.download && leadsToAnotherPage(href, window.location)) startPendingNavigation();
+      }}
     >
       {children}
-      <PendingReporter href={typeof props.href === "string" ? props.href : (props.href.pathname ?? "")} />
     </NextLink>
   );
 });
 
-/** Renders nothing: tells lib/navigation-pending.ts while this link's page loads. */
-function PendingReporter({ href }: { href: string }) {
-  const { pending } = useLinkStatus();
-  useEffect(() => {
-    if (!pending || !leadsToAnotherPage(href, window.location)) return;
-    return startPendingNavigation();
-  }, [pending, href]);
-  return null;
+/** A click next/link handles itself: left button, no modifier, same tab, not cancelled. */
+function isPlainNavigation(event: MouseEvent<HTMLAnchorElement>, target: string | undefined): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    (!target || target === "_self")
+  );
 }
 
 export default Link;
