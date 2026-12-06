@@ -1,7 +1,8 @@
 "use client";
 
-import NextLink from "next/link";
-import { forwardRef, useState, type ComponentProps } from "react";
+import NextLink, { useLinkStatus } from "next/link";
+import { forwardRef, useEffect, useState, type ComponentProps } from "react";
+import { leadsToAnotherPage, startPendingNavigation } from "@/lib/navigation-pending";
 
 type Props = ComponentProps<typeof NextLink>;
 
@@ -19,9 +20,12 @@ type Props = ComponentProps<typeof NextLink>;
  * a few hundred ms before the click.
  *
  * An explicit `prefetch` prop is passed through untouched.
+ *
+ * Each link also reports while its next page is still loading (see
+ * lib/navigation-pending.ts): <NavigationLoader> shows a spinner screen then.
  */
 const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
-  { prefetch, onMouseEnter, onTouchStart, onFocus, ...props },
+  { prefetch, onMouseEnter, onTouchStart, onFocus, children, ...props },
   ref
 ) {
   const [intent, setIntent] = useState(false);
@@ -44,8 +48,21 @@ const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
         if (!intent) setIntent(true);
         onFocus?.(event);
       }}
-    />
+    >
+      {children}
+      <PendingReporter href={typeof props.href === "string" ? props.href : (props.href.pathname ?? "")} />
+    </NextLink>
   );
 });
+
+/** Renders nothing: tells lib/navigation-pending.ts while this link's page loads. */
+function PendingReporter({ href }: { href: string }) {
+  const { pending } = useLinkStatus();
+  useEffect(() => {
+    if (!pending || !leadsToAnotherPage(href, window.location)) return;
+    return startPendingNavigation();
+  }, [pending, href]);
+  return null;
+}
 
 export default Link;
