@@ -9,24 +9,35 @@ import { orderMovie, orderSeries } from "@/lib/api-public";
 import { markCatalogFresh } from "@/lib/fresh-catalog";
 import { useTranslation } from "@/lib/i18n/locale-context";
 
-/** Searches already ordered this session, so a reload doesn't order them again. */
-const ORDERED_KEY = "aurora_auto_ordered";
+/**
+ * Searches ordered in the last ORDER_MEMORY_MS, so a reload right away doesn't
+ * order them again. Only briefly: a title the generator turned down (or a
+ * rule changed since) must be orderable again a few minutes later — a
+ * whole-session memory once kept "The Purple Network" from ever being re-sent.
+ */
+const ORDERED_KEY = "aurora_auto_ordered_at";
+export const ORDER_MEMORY_MS = 2 * 60_000;
 
 /** When the page looks again by itself after the order went out. */
 const RECHECK_AFTER_MS = [6_000, 15_000];
 
-function wasOrdered(key: string): boolean {
+/** key → when it was ordered (ms); entries older than ORDER_MEMORY_MS dropped. */
+function readOrdered(now = Date.now()): Record<string, number> {
   try {
-    return (JSON.parse(window.sessionStorage.getItem(ORDERED_KEY) ?? "[]") as string[]).includes(key);
+    const all = JSON.parse(window.sessionStorage.getItem(ORDERED_KEY) ?? "{}") as Record<string, number>;
+    return Object.fromEntries(Object.entries(all).filter(([, at]) => typeof at === "number" && now - at < ORDER_MEMORY_MS));
   } catch {
-    return false;
+    return {};
   }
+}
+
+function wasOrdered(key: string): boolean {
+  return key in readOrdered();
 }
 
 function rememberOrdered(key: string) {
   try {
-    const keys = JSON.parse(window.sessionStorage.getItem(ORDERED_KEY) ?? "[]") as string[];
-    window.sessionStorage.setItem(ORDERED_KEY, JSON.stringify([...keys, key]));
+    window.sessionStorage.setItem(ORDERED_KEY, JSON.stringify({ ...readOrdered(), [key]: Date.now() }));
   } catch {
     // Blocked storage — at worst a reload orders the same title once more.
   }

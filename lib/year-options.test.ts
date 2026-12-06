@@ -60,3 +60,11 @@ describe("getMovieYears parsing", () => {
     assert.ok(src.includes(String.raw`/^\d{4}$/.test(y)`), "yearList must test /^\\d{4}$/");
   });
 });
+
+describe("auto order memory", () => {
+  it("remembers an order only briefly, never for the whole session", () => {
+    const src = readFileSync(new URL("../components/movies/auto-order-notice.tsx", import.meta.url), "utf8");
+    assert.match(src, /export const ORDER_MEMORY_MS = 2 \* 60_000;/);
+    assert.match(src, /now - at < ORDER_MEMORY_MS/);
+  });
+});
