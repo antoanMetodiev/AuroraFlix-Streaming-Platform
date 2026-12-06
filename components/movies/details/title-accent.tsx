@@ -33,24 +33,60 @@ export function accentStyle(accent: string) {
   return `${ACCENT_CLASSES.map((name) => `.${name}`).join(",")}{--title-accent:${accent};--title-tint:${accent}}`;
 }
 
+/** Runs fn once the browser is idle (or after `timeout` ms at the latest). */
+function whenIdle(fn: () => void, timeout = 2000): () => void {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(fn, { timeout });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(fn, 200);
+  return () => window.clearTimeout(id);
+}
+
+/**
+ * The poster, already shrunk to the sample size and decoded off the main
+ * thread (createImageBitmap with resize). drawImage() on a plain <img> decoded
+ * the whole poster on the main thread right in the onload handler: ~57 ms in
+ * the middle of the page loading (measured 2026-12-06).
+ */
+async function loadSample(url: string): Promise<CanvasImageSource> {
+  const image = new Image();
+  // TMDB's image CDN sends Access-Control-Allow-Origin: *, so the canvas stays readable.
+  image.crossOrigin = "anonymous";
+  image.decoding = "async";
+  image.src = url;
+  await image.decode();
+  if (typeof createImageBitmap === "function") {
+    try {
+      return await createImageBitmap(image, { resizeWidth: SAMPLE_WIDTH, resizeHeight: SAMPLE_HEIGHT, resizeQuality: "low" });
+    } catch {
+      // Older Safari: no resize options — the decoded <img> still works.
+    }
+  }
+  return image;
+}
+
 export function TitleAccent({ posterURL }: { posterURL: string | null }) {
   useEffect(() => {
     if (!posterURL) return;
     let cancelled = false;
     const style = document.createElement("style");
-    const image = new Image();
-    // TMDB's image CDN sends Access-Control-Allow-Origin: *, so the canvas stays readable.
-    image.crossOrigin = "anonymous";
-    image.onload = () => {
-      if (cancelled) return;
-      const accent = pickAccent(image);
-      if (!accent) return;
-      style.textContent = accentStyle(accent);
-      document.head.appendChild(style);
-    };
-    image.src = posterURL;
+    // Not urgent (it only tints a few elements): after the page has loaded
+    // and hydrated, when the browser has nothing better to do.
+    const cancelIdle = whenIdle(() => {
+      loadSample(posterURL)
+        .then((sample) => {
+          if (cancelled) return;
+          const accent = pickAccent(sample);
+          if (!accent) return;
+          style.textContent = accentStyle(accent);
+          document.head.appendChild(style);
+        })
+        .catch(() => {});
+    });
     return () => {
       cancelled = true;
+      cancelIdle();
       style.remove();
     };
   }, [posterURL]);
@@ -59,10 +95,12 @@ export function TitleAccent({ posterURL }: { posterURL: string | null }) {
 }
 
 const HUE_BUCKETS = 18;
+const SAMPLE_WIDTH = 24;
+const SAMPLE_HEIGHT = 36;
 
-function pickAccent(image: HTMLImageElement): string | null {
-  const width = 24;
-  const height = 36;
+function pickAccent(image: CanvasImageSource): string | null {
+  const width = SAMPLE_WIDTH;
+  const height = SAMPLE_HEIGHT;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;

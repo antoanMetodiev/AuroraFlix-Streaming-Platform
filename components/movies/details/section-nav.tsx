@@ -17,6 +17,11 @@ const ACTIVE_LINE = 0.35;
  * never covers the controls at the right end of the section headings. Sections stream in late (facts, similar titles) or
  * render nothing at all, so the list is re-read whenever the page changes.
  */
+/** A section that rendered something (not an empty wrapper), without measuring. */
+export function hasRenderedContent(el: Pick<Element, "firstElementChild">): boolean {
+  return el.firstElementChild !== null;
+}
+
 export function SectionNav() {
   const { t } = useTranslation();
   const [stops, setStops] = useState<Stop[]>([]);
@@ -26,11 +31,13 @@ export function SectionNav() {
   // Which sections exist. They stream in late (facts, similar titles) or
   // render nothing at all, so the list is re-read when the page changes —
   // coalesced (300 ms): while the page loads and hydrates the DOM changes
-  // hundreds of times.
+  // hundreds of times. "Renders nothing" is read from the DOM tree
+  // (hasRenderedContent), never from offsetHeight: that forced a layout of the
+  // whole page on every rescan while it was still loading (2026-12-06).
   useEffect(() => {
     const readStops = () => {
       const next = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-section]"))
-        .filter((el) => el.offsetHeight > 0)
+        .filter(hasRenderedContent)
         .map((el) => ({ id: el.id, label: el.dataset.navSection as TranslationKey }));
       setStops((prev) =>
         prev.length === next.length && prev.every((stop, i) => stop.id === next[i].id) ? prev : next
