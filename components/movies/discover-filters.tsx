@@ -20,6 +20,7 @@ import type { SortOption } from "@/lib/api";
 import type { Actor } from "@/types/actor";
 import { track } from "@/lib/analytics";
 import { yearOptions as filterYears } from "@/lib/year-options";
+import { ABOUT_SEARCH_ENABLED } from "@/lib/features";
 
 
 const FALLBACK_ACTOR_IMAGE =
@@ -374,7 +375,7 @@ export function DiscoverFilters({
   return (
     <div className="mx-auto mt-6 w-[94%] sm:mt-10">
       {/* Always visible (phones too): the search people type a sentence into. */}
-      <div className="mb-3 lg:max-w-2xl">{aboutField}</div>
+      {ABOUT_SEARCH_ENABLED && <div className="mb-3 lg:max-w-2xl">{aboutField}</div>}
 
       <div className="flex items-center gap-3 lg:hidden">
         <button

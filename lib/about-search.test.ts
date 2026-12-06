@@ -42,3 +42,10 @@ describe("search by description", () => {
     }
   });
 });
+
+describe("search by description: hidden until the catalog is embedded", () => {
+  it("the field renders only with ABOUT_SEARCH_ENABLED", () => {
+    assert.ok(read("components/movies/discover-filters.tsx").includes("{ABOUT_SEARCH_ENABLED && <div className=\"mb-3 lg:max-w-2xl\">{aboutField}</div>}"));
+    assert.match(read("lib/features.ts"), /export const ABOUT_SEARCH_ENABLED = (true|false);/);
+  });
+});
