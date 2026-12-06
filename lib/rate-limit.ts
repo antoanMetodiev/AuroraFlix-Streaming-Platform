@@ -11,6 +11,9 @@
  *
  * Only the website goes through here; the mobile app calls the gateway at
  * origin.auroraflix.cloud directly.
+ *
+ * On the Oracle VM (Node server) there are no bindings: deploy/oracle/front.mjs
+ * passes memory limiters (createMemoryLimiter) with the same limits instead.
  */
 
 /** The binding shape (Cloudflare's RateLimit). */
@@ -21,16 +24,18 @@ export type RateLimitRule = {
   binding: "RL_EXPENSIVE" | "RL_WRITE" | "RL_READ";
   /** Seconds, the binding's period: what Retry-After says. */
   period: 10 | 60;
+  /** Requests per period and IP (the binding's "simple.limit"). */
+  limit: number;
 };
 
 /** Keep in step with wrangler.jsonc "ratelimits" (a test checks it). */
 export const RULES = {
   /** Things that start real work elsewhere: generators, TMDB, Gemini, e-mail, subtitle requests. */
-  expensive: { binding: "RL_EXPENSIVE", period: 60 },
+  expensive: { binding: "RL_EXPENSIVE", period: 60, limit: 10 },
   /** Every other change: comments, likes, playlists, friends, watch progress. */
-  write: { binding: "RL_WRITE", period: 60 },
+  write: { binding: "RL_WRITE", period: 60, limit: 60 },
   /** Reads: generous, only stops scraping and loops. */
-  read: { binding: "RL_READ", period: 10 },
+  read: { binding: "RL_READ", period: 10, limit: 150 },
 } as const satisfies Record<string, RateLimitRule>;
 
 const EXPENSIVE_POSTS = [
@@ -87,4 +92,41 @@ export async function checkRateLimit(request: Request, env: unknown): Promise<Re
   } catch {
     return null;
   }
+}
+
+/**
+ * A RateLimiter kept in memory, for the Node server: at most rule.limit calls
+ * per key in each rule.period window (fixed windows, like Cloudflare's simple
+ * limiter). Old windows are dropped as keys come back, plus a sweep now and then.
+ */
+export function createMemoryLimiter(rule: Pick<RateLimitRule, "limit" | "period">, now: () => number = Date.now): RateLimiter & { size(): number } {
+  const windows = new Map<string, { start: number; count: number }>();
+  const periodMs = rule.period * 1000;
+  let lastSweep = now();
+  return {
+    async limit({ key }) {
+      const t = now();
+      if (t - lastSweep > 5 * periodMs) {
+        for (const [k, w] of windows) if (t - w.start >= periodMs) windows.delete(k);
+        lastSweep = t;
+      }
+      let w = windows.get(key);
+      if (!w || t - w.start >= periodMs) {
+        w = { start: t, count: 0 };
+        windows.set(key, w);
+      }
+      w.count += 1;
+      return { success: w.count <= rule.limit };
+    },
+    size: () => windows.size,
+  };
+}
+
+/** The env object checkRateLimit reads, with memory limiters for every rule. */
+export function memoryLimiterEnv(now: () => number = Date.now): Record<RateLimitRule["binding"], RateLimiter> {
+  return {
+    RL_EXPENSIVE: createMemoryLimiter(RULES.expensive, now),
+    RL_WRITE: createMemoryLimiter(RULES.write, now),
+    RL_READ: createMemoryLimiter(RULES.read, now),
+  };
 }

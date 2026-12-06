@@ -1,4 +1,5 @@
 import { handlePurge } from "@/lib/cache-purge";
+import { memoryCache } from "@/lib/memory-cache";
 
 /**
  * POST {tags: string[]} with X-Internal-Api-Key — lumo-movies-svc /
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
     zoneId: process.env.CF_ZONE_ID,
     token: process.env.CF_CACHE_PURGE_TOKEN,
     secret: process.env.INTERNAL_SERVICE_SECRET,
+    memory: memoryCache(),
   });
   if (result.status !== 200) console.error("purge-cache", result.status, JSON.stringify(result.body));
   return Response.json(result.body, { status: result.status, headers: { "Cache-Control": "no-store" } });

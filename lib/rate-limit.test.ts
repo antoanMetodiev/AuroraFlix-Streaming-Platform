@@ -142,6 +142,7 @@ describe("wiring", () => {
       const line = config.split("\n").find((l) => l.includes(`"name": "${rule.binding}"`));
       assert.ok(line, `${rule.binding} missing in wrangler.jsonc ratelimits`);
       assert.match(line, new RegExp(`"period": ${rule.period}\\b`), `${rule.binding} period`);
+      assert.match(line, new RegExp(`"limit": ${rule.limit}\\b`), `${rule.binding} limit`);
     }
   });
 

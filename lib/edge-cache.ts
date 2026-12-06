@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/config";
+import { memoryCache } from "./memory-cache.ts";
 
 /**
  * The Worker's edge cache (Cloudflare Cache API) that lib/api.ts and
@@ -18,10 +19,13 @@ import { API_BASE_URL } from "@/lib/config";
  * Cache API entries live per Cloudflare data centre, so a purge reaches the
  * one serving this request (for Bulgarian visitors almost always the same);
  * elsewhere the copy runs out by its TTL (minutes).
+ *
+ * On the Oracle VM (Node server) there is no Cache API; the process-wide
+ * memory cache (lib/memory-cache.ts) takes its place with the same rules.
  */
-export function edgeCache(): Cache | null {
+export function edgeCache(): Pick<Cache, "match" | "put" | "delete"> | null {
   const storage = (globalThis as { caches?: CacheStorage & { default?: Cache } }).caches;
-  return storage?.default ?? null;
+  return storage?.default ?? memoryCache();
 }
 
 /** Whether a response body is worth caching: not empty, not "nothing found". */

@@ -8,7 +8,13 @@ import { isValidTag } from "./cache-tags.ts";
  * tags each; the services batch accordingly and retry on 429.
  */
 
-export type PurgeEnv = { zoneId?: string; token?: string; secret?: string };
+export type PurgeEnv = {
+  zoneId?: string;
+  token?: string;
+  secret?: string;
+  /** The Node server's memory cache (lib/memory-cache.ts); purged first, by the same tags. */
+  memory?: { purgeTags(tags: string[]): number } | null;
+};
 export type PurgeResult = { status: number; body: Record<string, unknown> };
 
 const MAX_TAGS = 100;
@@ -29,13 +35,17 @@ export async function handlePurge(
   fetchImpl: typeof fetch = fetch
 ): Promise<PurgeResult> {
   if (!sameSecret(providedSecret ?? "", env.secret ?? "")) return { status: 403, body: { error: "Forbidden" } };
-  if (!env.zoneId || !env.token) return { status: 503, body: { error: "Cache purge is not configured" } };
+  if (!env.memory && (!env.zoneId || !env.token)) return { status: 503, body: { error: "Cache purge is not configured" } };
 
   const tags = (body as { tags?: unknown } | null)?.tags;
   if (!Array.isArray(tags) || tags.length === 0 || tags.length > MAX_TAGS || !tags.every(isValidTag)) {
     return { status: 400, body: { error: "Bad tags" } };
   }
   const unique = [...new Set(tags)];
+
+  // On the Node server the copies that matter are in its own memory.
+  const memoryPurged = env.memory ? env.memory.purgeTags(unique) : undefined;
+  if (!env.zoneId || !env.token) return { status: 200, body: { purged: unique, memoryPurged } };
 
   try {
     const response = await fetchImpl(`https://api.cloudflare.com/client/v4/zones/${env.zoneId}/purge_cache`, {
@@ -45,7 +55,7 @@ export async function handlePurge(
       signal: AbortSignal.timeout(15_000),
     });
     const result = (await response.json().catch(() => null)) as { success?: boolean; errors?: { code?: number; message?: string }[] } | null;
-    if (response.ok && result?.success) return { status: 200, body: { purged: unique } };
+    if (response.ok && result?.success) return { status: 200, body: { purged: unique, ...(memoryPurged === undefined ? {} : { memoryPurged }) } };
     // 429 (or Cloudflare's rate-limit error) tells the service to retry later.
     const limited = response.status === 429 || result?.errors?.some((e) => e.code === 1134 || /rate/i.test(e.message ?? ""));
     return { status: limited ? 429 : 502, body: { error: "Cloudflare refused the purge", errors: result?.errors ?? [], status: response.status } };
