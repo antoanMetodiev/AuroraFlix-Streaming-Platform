@@ -13,8 +13,10 @@ const clerkClient = createClerkClient({
   publishableKey: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
 });
 
+// next.auroraflix.cloud: the Oracle VM's test host (deploy/oracle), same app.
 const authorizedParties = [
   "http://localhost:3000",
+  "https://next.auroraflix.cloud",
   process.env.NEXT_PUBLIC_SITE_URL,
 ].filter((value): value is string => Boolean(value));
 
