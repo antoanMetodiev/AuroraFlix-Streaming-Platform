@@ -9,6 +9,7 @@ import { useTranslation } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 import { AdblockPrompt } from "@/components/movies/details/adblock-prompt";
 import { AdminBgAudioNote } from "@/components/movies/details/admin-bg-audio-note";
+import { AdminSelfHostedTest } from "@/components/movies/details/admin-self-hosted-test";
 import { AdminSubtitleNote } from "@/components/movies/details/admin-subtitle-note";
 import { SubtitleRequest } from "@/components/movies/details/subtitle-request";
 import { SubtitleOverlay } from "@/components/movies/details/subtitle-overlay";
@@ -1395,6 +1396,7 @@ export const PlayerSection = forwardRef<
               season={vidsrcRef.kind === "tv" ? vidsrcRef.season : undefined}
               episode={vidsrcRef.kind === "tv" ? vidsrcRef.episode : undefined}
             />
+            {vidsrcRef.kind === "movie" && <AdminSelfHostedTest key={vidsrcRef.tmdbId} tmdbId={vidsrcRef.tmdbId} />}
           </>
         )}
 
