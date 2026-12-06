@@ -21,6 +21,7 @@ const MOVIE_LISTS = new Set([
   "get-movies-by-title",
   "get-searched-movies-count",
   "get-movie-titles",
+  "get-movie-years",
 ]);
 const SERIES_LISTS = new Set([
   "get-trending-series",
@@ -29,6 +30,7 @@ const SERIES_LISTS = new Set([
   "get-series-by-title",
   "get-searched-series-count",
   "get-series-titles",
+  "get-series-years",
 ]);
 
 /** Tags for one gateway path (no leading slash needed) and its query. */

@@ -227,6 +227,23 @@ export async function getAllSeries(): Promise<Series[]> {
   return unwrapList<Series>(data);
 }
 
+/**
+ * The release years that have at least one movie / series, newest first —
+ * the year filter lists only these (no empty years). [] when the call fails:
+ * the filter then falls back to every year (lib/year-options.ts).
+ */
+export async function getMovieYears(): Promise<string[]> {
+  return yearList(await getJson<unknown>("/get-movie-years", {}, { localized: false, cacheTtl: LISTING_CACHE_TTL_S }));
+}
+
+export async function getSeriesYears(): Promise<string[]> {
+  return yearList(await getJson<unknown>("/get-series-years", {}, { localized: false, cacheTtl: LISTING_CACHE_TTL_S }));
+}
+
+function yearList(data: unknown): string[] {
+  return Array.isArray(data) ? data.filter((y): y is string => typeof y === "string" && /^\d{4}$/.test(y)) : [];
+}
+
 export async function getMoviesDiscoverCount(filters: DiscoverFilters): Promise<number> {
   return getCount("/discover-movies-count", { genre: filters.genre, year: filters.year, actorName: filters.actor, audio: filters.bgAudio ? "bg" : undefined }, LISTING_CACHE_TTL_S);
 }

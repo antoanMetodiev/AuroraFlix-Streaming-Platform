@@ -8,6 +8,12 @@ import { useTranslation } from "@/lib/i18n/locale-context";
 import { progressPercent, type WatchProgress } from "@/lib/watch-progress";
 import type { Episode } from "@/types/episode";
 
+/** A real TMDB rating (above 0); "0", "0.0", empty or junk hide the badge. */
+export function hasEpisodeRating(rating: string | number | null | undefined): boolean {
+  const value = Number(rating);
+  return rating != null && rating !== "" && Number.isFinite(value) && value > 0;
+}
+
 export function EpisodeCard({
   episode,
   progress,
@@ -73,7 +79,8 @@ export function EpisodeCard({
             <Play size={18} className="ml-0.5" fill="currentColor" />
           </span>
         </div>
-        {episode.tmdbRating && (
+        {/* TMDB gives 0 to episodes nobody has rated yet: no badge then. */}
+        {hasEpisodeRating(episode.tmdbRating) && (
           <span className="absolute top-2.5 right-2.5 rounded-md bg-black/60 px-1.5 py-0.5 text-xs font-semibold text-white backdrop-blur-md">
             ★ {Number(episode.tmdbRating).toFixed(1)}
           </span>

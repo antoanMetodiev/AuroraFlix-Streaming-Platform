@@ -21,7 +21,18 @@ export function CastSection({ cast, backgroundImgUrl }: { cast: Actor[]; backgro
   const { t } = useTranslation();
   const { containerRef, canScrollLeft, canScrollRight, scrollBy, dragHandlers } = useHorizontalScroll<HTMLDivElement>([cast]);
 
-  if (cast.length === 0) return null;
+  // No cast (TMDB had none with a photo — actors without one are not kept):
+  // say so instead of leaving the "Cast" stop empty.
+  if (cast.length === 0) {
+    return (
+      <section className="mx-auto max-w-[100rem] px-4 pt-4 pb-16 sm:px-6 sm:pb-24">
+        <SectionHeading>{t("sections.topCast")}</SectionHeading>
+        <p data-no-cast className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-6 text-sm text-white/60">
+          {t("sections.noCast")}
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-[100rem] px-4 pt-4 pb-16 sm:px-6 sm:pb-24">

@@ -8,10 +8,12 @@ import { ListPageHeading } from "@/components/movies/list-page-heading";
 import { PaginationControls } from "@/components/movies/pagination-controls";
 import { Loader } from "@/components/ui/loader";
 import {
+  getMovieYears,
   getMoviesDiscover,
   getMoviesDiscoverCount,
   getSeriesDiscover,
   getSeriesDiscoverCount,
+  getSeriesYears,
   searchMovies,
   searchSeries,
   type SortOption,
@@ -23,7 +25,7 @@ import type { Series } from "@/types/series";
 
 const PAGE_SIZE = 30;
 
-export function CinemaRecordListPage({
+export async function CinemaRecordListPage({
   type,
   genre,
   year,
@@ -51,6 +53,8 @@ export function CinemaRecordListPage({
 }) {
   const currentPage = Number.isFinite(page) && page > 0 ? page : 1;
   const listType = type === "movie" ? "movies" : "series";
+  // The year filter offers only years that have titles (edge-cached, purged with the catalog).
+  const years = searchTitle ? [] : await (type === "movie" ? getMovieYears() : getSeriesYears());
 
   return (
     <div className="relative isolate flex flex-1 w-full flex-col overflow-x-clip">
@@ -65,7 +69,7 @@ export function CinemaRecordListPage({
       <article className="relative flex flex-1 flex-col">
         <div className="flex-1">
           {/* Title search stays its own separate, unfiltered flow — no discover filters shown there. */}
-          {!searchTitle && <DiscoverFilters type={listType} genre={genre} year={year} actor={actor} network={network} sort={sort} bgAudio={bgAudio} subs={subs} />}
+          {!searchTitle && <DiscoverFilters type={listType} years={years} genre={genre} year={year} actor={actor} network={network} sort={sort} bgAudio={bgAudio} subs={subs} />}
 
           {/*
            * Keyed by every param that changes the result set, so React treats a

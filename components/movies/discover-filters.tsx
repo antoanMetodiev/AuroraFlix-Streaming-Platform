@@ -19,9 +19,8 @@ import { useTranslation } from "@/lib/i18n/locale-context";
 import type { SortOption } from "@/lib/api";
 import type { Actor } from "@/types/actor";
 import { track } from "@/lib/analytics";
+import { yearOptions as filterYears } from "@/lib/year-options";
 
-const CURRENT_YEAR = new Date().getFullYear();
-const YEARS = Array.from({ length: CURRENT_YEAR - 1950 + 1 }, (_, i) => String(CURRENT_YEAR - i));
 
 const FALLBACK_ACTOR_IMAGE =
   "https://res.cloudinary.com/dxkloyfs1/image/upload/v1760304531/funny-surreal-dog-oil-painting-funny-surreal-pet-animal-dog-classic-oil-painting-bulldog-upper-class-aristocrat-121874909_q0dxgq.webp";
@@ -41,6 +40,7 @@ type Filters = { genre?: string; year?: string; actor?: string; sort?: SortOptio
 
 export function DiscoverFilters({
   type,
+  years = [],
   genre,
   year,
   actor,
@@ -50,6 +50,8 @@ export function DiscoverFilters({
   subs,
 }: {
   type: "movies" | "series";
+  /** Years that have titles, newest first (GET /get-movie-years | /get-series-years). */
+  years?: string[];
   /** Admin only: list the titles whose subtitles are of this kind (?subs=). */
   subs?: SubtitleSourceFilter;
   genre?: string;
@@ -174,7 +176,7 @@ export function DiscoverFilters({
     ...ALL_GENRES.map((g) => ({ value: g, label: genreName(g) })),
   ];
 
-  const yearOptions = [{ value: "", label: t("filters.allYears") }, ...YEARS.map((y) => ({ value: y, label: y }))];
+  const yearOptions = [{ value: "", label: t("filters.allYears") }, ...filterYears(years, year).map((y) => ({ value: y, label: y }))];
 
   const controls = (
     <>

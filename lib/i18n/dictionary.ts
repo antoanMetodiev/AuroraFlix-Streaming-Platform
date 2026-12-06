@@ -223,6 +223,7 @@ export const dictionary = {
   "sections.trailer": { en: "Trailer", bg: "Трейлър" },
   "sections.playTrailer": { en: "Play the trailer", bg: "Пусни трейлъра" },
   "sections.topCast": { en: "Top Cast", bg: "Основен актьорски състав" },
+  "sections.noCast": { en: "No cast information for this title yet.", bg: "Все още няма информация за актьорите в това заглавие." },
   "sections.episodes": { en: "Episodes", bg: "Епизоди" },
   "sections.backdrops": { en: "Backdrops", bg: "Кадри" },
   "sections.posters": { en: "Posters", bg: "Постери" },
