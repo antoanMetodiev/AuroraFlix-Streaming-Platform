@@ -12,10 +12,13 @@ export function EpisodeCard({
   episode,
   progress,
   onSelect,
+  fallbackImage,
 }: {
   episode: Episode;
   progress?: WatchProgress;
   onSelect: () => void;
+  /** The series' backdrop (TMDB path), shown dimmed when the episode has no still. */
+  fallbackImage?: string | null;
 }) {
   const { t, locale } = useTranslation();
   const percent = progress && !progress.finished ? progressPercent(progress) : null;
@@ -24,6 +27,9 @@ export function EpisodeCard({
   // w780: the card is at most a third of the page wide on desktop — w1280
   // (~200 KB each) made a season's worth of stills a multi-MB, janky decode.
   const poster = tmdbImage(episode.posterImgURL, "w780");
+  // No still on TMDB (common for new or small series): the series' backdrop,
+  // dimmed and softened, with the episode number on it, instead of an empty box.
+  const fallback = poster ? null : tmdbImage(fallbackImage, "w780");
 
   return (
     <button
@@ -41,6 +47,26 @@ export function EpisodeCard({
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             className="object-cover group-hover:scale-105"
           />
+        )}
+        {!poster && (
+          <div data-episode-fallback className="absolute inset-0 bg-gradient-to-br from-foreground/10 via-foreground/5 to-transparent">
+            {fallback && (
+              <FadeInImage
+                src={fallback}
+                alt=""
+                loading="lazy"
+                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                className="scale-110 object-cover opacity-35 blur-[2px] group-hover:scale-[1.15]"
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/10" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
+              <span className="text-[0.65rem] font-semibold tracking-[0.3em] text-white/55 uppercase">{t("episodes.episode")}</span>
+              <span className="font-display text-5xl leading-none font-semibold text-white/90 drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)] sm:text-6xl">
+                {episode.episodeNumber}
+              </span>
+            </div>
+          </div>
         )}
         <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover:bg-black/40">
           <span className="flex h-11 w-11 scale-75 items-center justify-center rounded-full bg-white/90 text-black opacity-0 transition-all duration-300 group-hover:scale-100 group-hover:opacity-100">

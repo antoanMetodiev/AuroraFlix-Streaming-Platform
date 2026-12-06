@@ -24,6 +24,7 @@ export function EpisodesSection({
   recordId,
   recordTitle,
   onSelectEpisode,
+  fallbackImage,
 }: {
   episodes: Episode[];
   seriesTmdbId: string;
@@ -32,6 +33,8 @@ export function EpisodesSection({
   recordId: string;
   recordTitle: string;
   onSelectEpisode: (episode: Episode) => void;
+  /** The series' backdrop, for episodes without a still of their own. */
+  fallbackImage?: string | null;
 }) {
   const router = useRouter();
   const { t } = useTranslation();
@@ -140,6 +143,7 @@ export function EpisodesSection({
           <EpisodeCard
             key={episode.id}
             episode={episode}
+            fallbackImage={fallbackImage}
             progress={
               progress[
                 progressKey({

@@ -26,9 +26,18 @@ export function youtubeId(url: string): string | null {
   }
 }
 
-/** hqdefault exists for every video (maxresdefault does not). */
-export function youtubeThumbnail(id: string): string {
-  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+/**
+ * maxres = 1280×720, sharp on the ~1100 px wide card; not every video has it
+ * (YouTube then answers 404 with a 120×90 grey placeholder). hq = 480×360,
+ * always there: the fallback (blurry when stretched, hence not the default).
+ */
+export function youtubeThumbnail(id: string, quality: "maxres" | "hq" = "maxres"): string {
+  return `https://i.ytimg.com/vi/${id}/${quality}default.jpg`;
+}
+
+/** YouTube's "no such thumbnail" placeholder is 120 px wide. */
+export function isYoutubePlaceholder(naturalWidth: number): boolean {
+  return naturalWidth > 0 && naturalWidth <= 120;
 }
 
 /** The player, started right away (the viewer just clicked play). */

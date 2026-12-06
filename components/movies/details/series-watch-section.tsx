@@ -63,7 +63,7 @@ export function SeriesWatchSection({ record }: { record: Series }) {
         title={record.title}
         poster={tmdbImage(record.backgroundImg_URL ?? record.posterImgURL, "w1280")}
       />
-      <EpisodesSection episodes={episodes} seriesTmdbId={record.tmdbId} resumeSeason={resumeSeason} recordId={record.id} recordTitle={record.title} onSelectEpisode={handleSelectEpisode} />
+      <EpisodesSection episodes={episodes} seriesTmdbId={record.tmdbId} resumeSeason={resumeSeason} recordId={record.id} recordTitle={record.title} onSelectEpisode={handleSelectEpisode} fallbackImage={record.backgroundImg_URL ?? record.posterImgURL} />
     </>
   );
 }

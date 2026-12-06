@@ -384,6 +384,7 @@ export const dictionary = {
     bg: "Спря на {time}. Ако плейърът не продължи сам, превърти дотам.",
   },
   "episodes.watched": { en: "Watched", bg: "Гледан" },
+  "episodes.episode": { en: "Episode", bg: "Епизод" },
   "carousel.episodeShort": { en: "S{season} E{episode}", bg: "С{season} Е{episode}" },
   "continue.title": { en: "Continue watching", bg: "Продължете да гледате" },
   "continue.timeLeft": { en: "{time} left", bg: "Остават {time}" },

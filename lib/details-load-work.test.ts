@@ -43,3 +43,15 @@ describe("TitleAccent", () => {
     assert.match(src, /cancelIdle\(\);\s*style\.remove\(\);/);
   });
 });
+
+describe("EpisodeCard without a still", () => {
+  const card = read("components/movies/details/episode-card.tsx");
+  const section = read("components/movies/details/series-watch-section.tsx");
+
+  it("shows the series backdrop (dimmed) and the episode number instead of an empty box", () => {
+    assert.match(card, /const fallback = poster \? null : tmdbImage\(fallbackImage, "w780"\)/);
+    assert.match(card, /\{!poster && \(\s*<div data-episode-fallback/);
+    assert.match(card, /\{episode\.episodeNumber\}/);
+    assert.match(section, /fallbackImage=\{record\.backgroundImg_URL \?\? record\.posterImgURL\}/);
+  });
+});

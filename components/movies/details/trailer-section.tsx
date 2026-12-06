@@ -4,7 +4,7 @@ import { Play } from "lucide-react";
 import { useState } from "react";
 import { SectionHeading } from "@/components/movies/details/section-heading";
 import { useTranslation } from "@/lib/i18n/locale-context";
-import { youtubeEmbedUrl, youtubeId, youtubeThumbnail } from "@/lib/youtube";
+import { isYoutubePlaceholder, youtubeEmbedUrl, youtubeId, youtubeThumbnail } from "@/lib/youtube";
 
 /**
  * The trailer as its thumbnail + a play button; YouTube's player loads only
@@ -14,6 +14,8 @@ import { youtubeEmbedUrl, youtubeId, youtubeThumbnail } from "@/lib/youtube";
 export function TrailerSection({ trailerURL }: { trailerURL: string }) {
   const { t } = useTranslation();
   const [playing, setPlaying] = useState(false);
+  // maxres first (sharp); hq when this video has none.
+  const [lowRes, setLowRes] = useState(false);
   const id = youtubeId(trailerURL);
   if (!id) return null;
 
@@ -39,7 +41,11 @@ export function TrailerSection({ trailerURL }: { trailerURL: string }) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own pre-sized thumbnail */}
             <img
-              src={youtubeThumbnail(id)}
+              src={youtubeThumbnail(id, lowRes ? "hq" : "maxres")}
+              onLoad={(event) => {
+                if (!lowRes && isYoutubePlaceholder(event.currentTarget.naturalWidth)) setLowRes(true);
+              }}
+              onError={() => setLowRes(true)}
               alt=""
               loading="lazy"
               decoding="async"

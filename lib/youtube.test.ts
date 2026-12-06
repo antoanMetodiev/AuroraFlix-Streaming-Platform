@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { youtubeEmbedUrl, youtubeId, youtubeThumbnail } from "./youtube.ts";
+import { isYoutubePlaceholder, youtubeEmbedUrl, youtubeId, youtubeThumbnail } from "./youtube.ts";
 
 describe("youtubeId", () => {
   it("reads every link shape we get from TMDB and others", () => {
@@ -28,9 +28,19 @@ describe("youtubeId", () => {
   });
 });
 
+describe("isYoutubePlaceholder", () => {
+  it("spots YouTube's 120×90 'no maxres' image, not real thumbnails or unloaded ones", () => {
+    assert.equal(isYoutubePlaceholder(120), true);
+    assert.equal(isYoutubePlaceholder(1280), false);
+    assert.equal(isYoutubePlaceholder(480), false);
+    assert.equal(isYoutubePlaceholder(0), false);
+  });
+});
+
 describe("thumbnail and embed", () => {
-  it("uses the always-present hqdefault thumbnail and autoplays after the click", () => {
-    assert.equal(youtubeThumbnail("abcDEF_123"), "https://i.ytimg.com/vi/abcDEF_123/hqdefault.jpg");
+  it("uses the sharp maxres thumbnail, hq as the fallback, and autoplays after the click", () => {
+    assert.equal(youtubeThumbnail("abcDEF_123"), "https://i.ytimg.com/vi/abcDEF_123/maxresdefault.jpg");
+    assert.equal(youtubeThumbnail("abcDEF_123", "hq"), "https://i.ytimg.com/vi/abcDEF_123/hqdefault.jpg");
     assert.equal(youtubeEmbedUrl("abcDEF_123"), "https://www.youtube.com/embed/abcDEF_123?autoplay=1&rel=0");
   });
 
