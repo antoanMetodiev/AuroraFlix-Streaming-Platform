@@ -3,7 +3,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ORACLE_FREE, bucket, containerLabel, containerProblem, idleCheck, level, percentile, share, statusText, type VmPoint } from "./oracle-vm-calc.ts";
+import { ORACLE_FREE, bucket, containerLabel, containerProblem, formatBytes, idleCheck, level, percentile, share, statusText, type VmPoint } from "./oracle-vm-calc.ts";
 
 const GB = 1e9;
 const pt = (t: number, cpu: number, mem = 10 * GB, net = 0): VmPoint => ({ t, cpu, cpuMax: cpu, mem, rx: net / 2, tx: net / 2, load: 1 });
@@ -89,6 +89,14 @@ describe("small helpers", () => {
     assert.equal(level(50), "good");
     assert.equal(level(75), "warn");
     assert.equal(level(95), "bad");
+  });
+
+  it("bytes like Linux (powers of 1024)", () => {
+    const GiB = 1024 ** 3;
+    assert.equal(formatBytes(25_100_000_000), "23,4 GB"); // the VM: MemTotal
+    assert.equal(formatBytes(24 * GiB), "24 GB");
+    assert.equal(formatBytes(300 * 1024 ** 2), "300 MB");
+    assert.equal(formatBytes(ORACLE_FREE.egressBytes), "10 TB");
   });
 
   it("container words", () => {

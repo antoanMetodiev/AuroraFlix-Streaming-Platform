@@ -14,7 +14,7 @@ export const ORACLE_FREE = {
   /** Block storage free in total (boot + other volumes). */
   storageGb: 200,
   /** Outbound data free per month. */
-  egressBytes: 10 * 1e12,
+  egressBytes: 10 * 1024 ** 4,
   /** A1 shapes get 1 Gbps per OCPU. */
   bandwidthBps: (4 * 1e9) / 8,
   /** Oracle reclaims an Always Free VM idle for 7 days: all three under 20%. */
@@ -89,6 +89,24 @@ export function bucket(points: VmPoint[], bucketSec: number): VmPoint[] {
   }
   flush();
   return out;
+}
+
+const KIB = 1024;
+
+/**
+ * Bytes the way Linux shows them (free, df, htop): powers of 1024, so the
+ * VM's 24 GB reads "23,4 GB", not "25,1 GB".
+ */
+export function formatBytes(n: number): string {
+  const units = ["MB", "GB", "TB"];
+  let v = n / KIB ** 2;
+  let i = 0;
+  while (v >= KIB && i < units.length - 1) {
+    v /= KIB;
+    i++;
+  }
+  const digits = i === 0 ? 0 : i === 1 ? 1 : 2;
+  return `${v.toLocaleString("bg-BG", { maximumFractionDigits: digits })} ${units[i]}`;
 }
 
 /** Share of a whole, in % with one decimal (0 when the whole is 0). */

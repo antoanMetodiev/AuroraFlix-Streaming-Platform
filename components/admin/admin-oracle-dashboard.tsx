@@ -5,14 +5,14 @@ import { Loader } from "@/components/ui/loader";
 import { AdminNav } from "@/components/admin/admin-shared";
 import { BarList, TrendChart } from "@/components/admin/admin-analytics-charts";
 import { BigStat, PageIntro, Panel, Section, Summary, type Tone } from "@/components/admin/admin-ui";
-import { ORACLE_FREE, bucket, containerLabel, containerProblem, idleCheck, level, share, statusText, type Level } from "@/lib/oracle-vm-calc";
+import { ORACLE_FREE, bucket, formatBytes, containerLabel, containerProblem, idleCheck, level, share, statusText, type Level } from "@/lib/oracle-vm-calc";
 import type { OracleVm, VmContainer } from "@/lib/oracle-vm";
 
 type State = { status: "loading" } | { status: "forbidden" } | { status: "unavailable" } | { status: "error" } | { status: "ok"; data: OracleVm };
 
 const REFRESH_MS = 60_000;
-const gb = (n: number) => `${(n / 1e9).toLocaleString("bg-BG", { maximumFractionDigits: 1 })} GB`;
-const size = (n: number) => (n >= 1e12 ? `${(n / 1e12).toLocaleString("bg-BG", { maximumFractionDigits: 2 })} TB` : n >= 1e9 ? gb(n) : `${Math.round(n / 1e6).toLocaleString("bg-BG")} MB`);
+const gb = formatBytes;
+const size = formatBytes;
 const rate = (bps: number) => (bps >= 1e6 ? `${(bps / 1e6).toLocaleString("bg-BG", { maximumFractionDigits: 1 })} MB/s` : `${Math.round(bps / 1e3).toLocaleString("bg-BG")} KB/s`);
 const pctText = (n: number) => `${n.toLocaleString("bg-BG", { maximumFractionDigits: 1 })}%`;
 const BAR: Record<Level, string> = { good: "bg-emerald-400", warn: "bg-amber-400", bad: "bg-rose-400" };
@@ -83,7 +83,7 @@ export function AdminOracleDashboard() {
           help={
             <>
               <p>
-                <b>Сървърът</b> е безплатният Oracle VM във Франкфурт: {ORACLE_FREE.ocpus} ядра (Ampere ARM), {ORACLE_FREE.memGb} GB памет, диск ~100 GB.
+                <b>Сървърът</b> е безплатният Oracle VM във Франкфурт: {ORACLE_FREE.ocpus} ядра (Ampere ARM), {ORACLE_FREE.memGb} GB памет, диск ~96 GB.
               </p>
               <p>
                 <b>CPU %</b> = колко от всичките {ORACLE_FREE.ocpus} ядра са заети. При контейнерите числото е от <b>едно</b> ядро: 200% = две цели ядра.
