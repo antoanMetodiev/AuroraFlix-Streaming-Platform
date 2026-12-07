@@ -1,4 +1,5 @@
 import { isLocale, type Locale } from "./dictionary.ts";
+import { BOT_RE } from "./bot-agents.ts";
 
 /**
  * Visitor country (ISO 3166 code, from Cloudflare's CF-IPCountry header) →
@@ -8,12 +9,7 @@ const COUNTRY_LOCALES: Record<string, Locale> = {
   BG: "bg",
 };
 
-/**
- * Search engines and link previews. They crawl from US/other IPs, but the
- * Bulgarian pages are the ones meant to be indexed (lib/seo.ts metadata is
- * Bulgarian), so they always get Bulgarian.
- */
-const BOT_RE = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|whatsapp|telegram|discord|preview|lighthouse/i;
+// Search engines and link previews always get Bulgarian (see bot-agents.ts).
 
 /** Accept-Language's primary tags in order of preference, e.g. ["bg", "en"]. */
 function acceptedLanguages(acceptLanguage: string): string[] {

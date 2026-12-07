@@ -45,7 +45,8 @@ export async function handlePurge(
 
   // On the Node server the copies that matter are in its own memory.
   const memoryPurged = env.memory ? env.memory.purgeTags(unique) : undefined;
-  if (!env.zoneId || !env.token) return { status: 200, body: { purged: unique, memoryPurged } };
+  // cloudflare: false = only this server's memory (no zone/token here, or a memory-only copy).
+  if (!env.zoneId || !env.token) return { status: 200, body: { purged: unique, memoryPurged, cloudflare: false } };
 
   try {
     const response = await fetchImpl(`https://api.cloudflare.com/client/v4/zones/${env.zoneId}/purge_cache`, {

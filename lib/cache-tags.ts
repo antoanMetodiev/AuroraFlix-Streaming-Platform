@@ -10,6 +10,7 @@
  *   a:<imdb>              one actor's page and filmography (a:nm0000138)
  *   actors                actor suggestions
  *   actors-all            every actor read (the overflow purge)
+ *   html                  every cached whole page (lib/html-cache.ts; purged on each server start)
  *
  * No imports: the node test runner loads it as it is.
  */
@@ -66,4 +67,4 @@ export const cacheTagHeader = (tags: string[]) => tags.join(",");
 
 /** A tag the purge endpoint accepts: what cacheTags() makes, nothing else. */
 export const isValidTag = (tag: unknown): tag is string =>
-  typeof tag === "string" && /^(?:[ms]:\d{1,12}|a:nm\d{1,12}|movies|series|movies-all|series-all|actors|actors-all)$/.test(tag);
+  typeof tag === "string" && /^(?:[ms]:\d{1,12}|a:nm\d{1,12}|movies|series|movies-all|series-all|actors|actors-all|html)$/.test(tag);

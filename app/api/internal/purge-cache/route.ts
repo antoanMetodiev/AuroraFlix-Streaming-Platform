@@ -7,12 +7,16 @@ import { memoryCache } from "@/lib/memory-cache";
  * triggers report a catalog change, and it purges those cache tags at
  * Cloudflare, in every data centre. The Cloudflare token stays here; the
  * services only know the shared INTERNAL_SERVICE_SECRET. See lib/cache-purge.ts.
+ *
+ * On the VM the front (deploy/oracle/front.mjs) sends the same purge to every
+ * Next copy; the others get X-Aurora-Memory-Only, so Cloudflare is purged once.
  */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
+  const memoryOnly = request.headers.get("x-aurora-memory-only") === "1";
   const result = await handlePurge(request.headers.get("x-internal-api-key"), body, {
-    zoneId: process.env.CF_ZONE_ID,
-    token: process.env.CF_CACHE_PURGE_TOKEN,
+    zoneId: memoryOnly ? undefined : process.env.CF_ZONE_ID,
+    token: memoryOnly ? undefined : process.env.CF_CACHE_PURGE_TOKEN,
     secret: process.env.INTERNAL_SERVICE_SECRET,
     memory: memoryCache(),
   });

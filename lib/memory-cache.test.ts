@@ -103,7 +103,7 @@ describe("handlePurge with the memory cache", () => {
     await cache.put("https://g/m", json(1, 600, "m:603"));
     const result = await handlePurge("s", { tags: ["m:603"] }, { secret: "s", memory: cache }, neverCalled);
     assert.equal(result.status, 200);
-    assert.deepEqual(result.body, { purged: ["m:603"], memoryPurged: 1 });
+    assert.deepEqual(result.body, { purged: ["m:603"], memoryPurged: 1, cloudflare: false }, "says Cloudflare was not purged");
     assert.equal(cache.size, 0);
   });
 

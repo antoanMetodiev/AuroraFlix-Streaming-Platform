@@ -18,6 +18,7 @@
 import { hasClerkSession } from "./auth/session-cookie.ts";
 import { detectLocale } from "./i18n/detect-locale.ts";
 import { LOCALE_COOKIE_NAME } from "./i18n/locale-cookie.ts";
+import { LOCALE_HEADER } from "./html-cache.ts";
 
 const FRESH_CATALOG_COOKIE = "aurora_fresh_catalog";
 
@@ -49,7 +50,8 @@ export function pageCachePlan(request: { method: string; url: string; headers: H
   const cookies = parseCookies(headers.get("cookie"));
   if (hasClerkSession(cookies) || cookies.some(({ name }) => name === FRESH_CATALOG_COOKIE)) return null;
 
-  const locale = detectLocale({
+  const keyed = headers.get(LOCALE_HEADER);
+  const locale = keyed === "bg" || keyed === "en" ? keyed : detectLocale({
     savedLocale: cookies.find(({ name }) => name === LOCALE_COOKIE_NAME)?.value,
     userAgent: headers.get("user-agent"),
     country: headers.get("cf-ipcountry"),
