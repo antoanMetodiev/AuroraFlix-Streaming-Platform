@@ -10,6 +10,7 @@ import type { Series } from "@/types/series";
 
 const KIND_TITLE: Record<SubtitleSourceFilter, string> = {
   machine: "Машинен превод",
+  local: "Преведени на VM-а (Opus)",
   provider: "От доставчици",
   cam: "CAM превод",
 };

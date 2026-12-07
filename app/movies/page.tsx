@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CinemaRecordListPage } from "@/components/movies/cinema-record-list-page";
 import type { SortOption } from "@/lib/api";
 import { listingMetadata } from "@/lib/seo";
+import { isSubtitleFilter } from "@/lib/subtitle-source";
 
 export async function generateMetadata({
   searchParams,
@@ -28,7 +29,7 @@ export default async function MoviesPage({
       sort={sort as SortOption | undefined}
       bgAudio={audio === "bg"}
       page={Number(page) || 1}
-      subs={subs === "machine" || subs === "provider" || subs === "cam" ? subs : undefined}
+      subs={isSubtitleFilter(subs) ? subs : undefined}
     />
   );
 }

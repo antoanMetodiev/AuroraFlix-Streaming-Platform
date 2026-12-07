@@ -231,6 +231,7 @@ export function DiscoverFilters({
           options={[
             { value: "", label: "🛠 Субтитри: всички" },
             { value: "machine", label: "🛠 Само машинен превод" },
+            { value: "local", label: "🛠 Преведени на VM-а (Opus)" },
             { value: "provider", label: "🛠 Само от доставчици" },
             { value: "cam", label: "🛠 Само CAM превод" },
             { value: "actors", label: "🛠 Преводи (актьори, заглавия) →" },

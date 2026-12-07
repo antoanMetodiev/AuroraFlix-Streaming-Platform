@@ -1,5 +1,5 @@
 import "server-only";
-import type { SeriesSourceCounts, SubtitleKind } from "@/lib/subtitle-source";
+import type { SeriesSourceCounts, SubtitleSourceFilter } from "@/lib/subtitle-source";
 import { MOVIES_TAKER_URL, SERIES_TAKER_URL, serviceFetch } from "@/lib/service-urls";
 
 // The subtitles services' read-only admin endpoints (cmd/server/admin.go in
@@ -37,7 +37,7 @@ export async function subtitleSources(type: RecordType, ids: string[]) {
 
 export type TitlesPage = { total: number; items: { tmdbId: string; source?: string; machine?: number; cam?: number; provider?: number }[] };
 
-export async function subtitleTitles(type: RecordType, kind: SubtitleKind, page: number, size: number): Promise<TitlesPage | null> {
+export async function subtitleTitles(type: RecordType, kind: SubtitleSourceFilter, page: number, size: number): Promise<TitlesPage | null> {
   return getJson<TitlesPage>(`${base(type)}/admin/subtitle-titles?kind=${kind}&page=${page}&size=${size}`);
 }
 

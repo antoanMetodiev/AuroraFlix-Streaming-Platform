@@ -5,11 +5,15 @@
  *
  *   machine-translation:llm-claude/opensubtitles/<id>   our Claude translation of an OpenSubtitles EN file
  *   machine-translation:opensubtitles-ai/<id>           OpenSubtitles' own AI translation
+ *   machine-translation:local-opus/<source>             the VM's own Opus-MT (+ BgGPT) translation
  *   cam:<url>                                           a human translation of a cinema rip
  *   <url>                                               a provider's file (by host)
  */
 export type SubtitleKind = "machine" | "cam" | "provider";
-export type SubtitleSourceFilter = SubtitleKind;
+/** The admin list filter: a kind, or "local" = only the VM's own Opus-MT translations. */
+export type SubtitleSourceFilter = SubtitleKind | "local";
+export const SUBTITLE_FILTERS: SubtitleSourceFilter[] = ["machine", "local", "provider", "cam"];
+export const isSubtitleFilter = (value: unknown): value is SubtitleSourceFilter => SUBTITLE_FILTERS.includes(value as SubtitleSourceFilter);
 
 export type SubtitleSourceInfo = {
   kind: SubtitleKind;
@@ -60,6 +64,9 @@ export function describeSubtitleSource(raw: string | null | undefined): Subtitle
         label: `Машинен превод · Claude (от английски субтитри${from ? ` в ${from === "opensubtitles" ? "OpenSubtitles" : from}` : ""}${id ? ` #${id}` : ""})`,
         raw: value,
       };
+    }
+    if (engine === "local-opus") {
+      return { kind: "machine", short: "МП · Opus (VM)", label: `Машинен превод · Opus-MT на Oracle VM (от ${[from, id].filter(Boolean).join(" #") || "английски субтитри"})`, raw: value };
     }
     if (engine === "opensubtitles-ai") {
       return { kind: "machine", short: "МП · OS AI", label: `Машинен превод · AI на OpenSubtitles${from ? ` #${from}` : ""}`, raw: value };
