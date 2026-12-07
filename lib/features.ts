@@ -1,12 +1,11 @@
 /**
- * Features that are built but not shown yet. No imports: the node test
- * runner loads it as it is.
+ * Features that can be switched off. No imports: the node test runner loads
+ * it as it is.
  */
 
 /**
- * Search by description (?about=) in the /movies and /series filters. Off
- * while movies-svc / series-svc embed the catalog for the first time
- * (2026-12-06, several hours): until then the results are incomplete and a
- * search waits behind the indexing. A link with ?about= still works.
+ * Search by description (?about=) in the /movies and /series filters. On
+ * since 2026-12-07, after movies-svc / series-svc embedded the whole catalog.
+ * A link with ?about= works either way.
  */
-export const ABOUT_SEARCH_ENABLED = false;
+export const ABOUT_SEARCH_ENABLED = true;
