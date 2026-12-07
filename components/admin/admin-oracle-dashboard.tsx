@@ -83,7 +83,7 @@ export function AdminOracleDashboard() {
           help={
             <>
               <p>
-                <b>Сървърът</b> е безплатният Oracle VM във Франкфурт: {ORACLE_FREE.ocpus} ядра (Ampere ARM), {ORACLE_FREE.memGb} GB памет, диск ~96 GB.
+                <b>Сървърът</b> е безплатният Oracle VM във Франкфурт: {ORACLE_FREE.ocpus} ядра (Ampere ARM), {ORACLE_FREE.memGb} GB памет и диск {ORACLE_FREE.storageGb} GB — максимумът на безплатния план и по трите (Linux показва диска като ~193 GB, а паметта като ~23,4 GB: част отиват за системата).
               </p>
               <p>
                 <b>CPU %</b> = колко от всичките {ORACLE_FREE.ocpus} ядра са заети. При контейнерите числото е от <b>едно</b> ядро: 200% = две цели ядра.
@@ -304,7 +304,7 @@ export function OracleDashboardView({ data }: { data: OracleVm }) {
         <div className="grid gap-4 lg:grid-cols-2">
           <UsageBar emoji="⚡" label="Процесор (всички ядра)" pct={data.cpu} left={<>Натоварване (load): {data.load.map((l) => l.toFixed(2)).join(" / ")} за 1 / 5 / 15 мин</>} right={<>{data.cores} ядра</>} />
           <UsageBar emoji="🧠" label="Памет (RAM)" pct={memPct} left={<>Заети {gb(data.mem.used)} от {gb(data.mem.total)}</>} right={<>+ {gb(data.mem.cache)} кеш на диска (освобождава се сам)</>} />
-          <UsageBar emoji="💾" label="Диск" pct={diskPct} warn={75} left={<>Заети {gb(data.disk.used)} от {gb(data.disk.total)}</>} right={<>Свободни {gb(data.disk.free)}</>} />
+          <UsageBar emoji="💾" label="Диск" pct={diskPct} warn={75} left={<>Заети {gb(data.disk.used)} от {gb(data.disk.total)}</>} right={<>Свободни {gb(data.disk.free)} · диск {ORACLE_FREE.storageGb} GB = максимумът на безплатния план</>} />
           <UsageBar
             emoji="🌐"
             label="Изходящ трафик този месец"
@@ -394,7 +394,7 @@ export function OracleDashboardView({ data }: { data: OracleVm }) {
       </Section>
 
       <Section n={6} emoji="💾" title="Какво има на диска" lead={data.disk.measuredAt ? `Мери се на всеки 30 минути (последно ${new Date(data.disk.measuredAt).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" })}).` : "Първото измерване още тече."}>
-        <Panel emoji="🗂️" title="Най-големите неща" explain={`Целият диск е ${gb(data.disk.total)}. Останалото са системата на Ubuntu, логове и други файлове. Безплатно Oracle дава до ${ORACLE_FREE.storageGb} GB общо.`}>
+        <Panel emoji="🗂️" title="Най-големите неща" explain={`Целият диск е ${gb(data.disk.total)}. Останалото са системата на Ubuntu, логове и други файлове. Дискът е ${ORACLE_FREE.storageGb} GB — целият безплатен лимит на Oracle; повече не може без плащане.`}>
           <BarList items={diskItems} total={data.disk.total} format={size} limit={10} />
         </Panel>
       </Section>
