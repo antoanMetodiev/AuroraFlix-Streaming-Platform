@@ -9,9 +9,9 @@
 
   (in the fragment, so the links never reach our server's logs). The page
   plays it with hls.js — iPhone-style native HLS where there's no MSE — with
-  the Bulgarian rendition picked, БГ/EN buttons when there's more than one,
-  and our subtitles as a captions track, off by default. It posts its position
-  to the app every few seconds, for "continue watching".
+  the Bulgarian rendition picked, and our subtitles as a captions track, off
+  by default. It posts its position to the app every few seconds, for
+  "continue watching".
 
   Also our own licensed copies (lib/self-hosted-media.ts, since 2026-12-06),
   on the site (player 1) and in the app:
@@ -21,36 +21,154 @@
   played straight in <video> (the file's default audio track is the БГ one).
   No crossorigin attribute then: the storage sends no CORS headers, and our
   subtitle track is same-origin anyway.
+
+  2026-12-09: own controls (no library): big play button, seek bar with
+  buffer and hover time, ±10 s, volume, subtitles, speed, audio, PiP,
+  fullscreen; they hide while playing; double tap = ±10 s on phones;
+  keyboard: Space/K, ←/→, ↑/↓, F, M, C. hls.js is loaded only for streams.
 -->
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>AuroraFlix — БГ аудио</title>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, sans-serif; }
+  :root { --ui: rgba(255,255,255,.92); --dim: rgba(255,255,255,.6); --glass: rgba(20,20,24,.55); --line: rgba(255,255,255,.14); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--ui);
+               font: 500 14px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
+  #wrap { position: relative; width: 100%; height: 100%; background: #000; outline: none; }
+  #wrap.idle { cursor: none; }
   video { width: 100%; height: 100%; background: #000; display: block; }
-  #tracks { position: absolute; top: 10px; right: 10px; display: none; gap: 2px; padding: 3px; border-radius: 999px;
-            background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.15); backdrop-filter: blur(8px); z-index: 2; }
-  #tracks button { border: 0; border-radius: 999px; padding: 6px 12px; font: 700 12px system-ui, sans-serif; cursor: pointer;
-                   background: transparent; color: rgba(255,255,255,.8); }
-  #tracks button.on { background: #fff; color: #111; }
-  #spinner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 1; }
-  #spinner::after { content: ""; width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255,255,255,.2);
-                    border-top-color: #fff; animation: spin 0.8s linear infinite; }
-  #error { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center;
-           color: rgba(255,255,255,.75); font-size: 14px; padding: 24px; }
+  video::cue { background: rgba(0,0,0,.6); color: #fff; font-size: clamp(16px, 3.4vw, 30px); line-height: 1.3; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 8px; }
+  svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* layers */
+  .shade-top, .shade-bottom { position: absolute; left: 0; right: 0; pointer-events: none; transition: opacity .25s; }
+  .shade-top { top: 0; height: 110px; background: linear-gradient(rgba(0,0,0,.65), transparent); }
+  .shade-bottom { bottom: 0; height: 170px; background: linear-gradient(transparent, rgba(0,0,0,.8)); }
+  #top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 10px;
+         padding: max(14px, env(safe-area-inset-top)) 18px 0; transition: opacity .25s, transform .25s; }
+  #title { font-weight: 650; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+  .pill { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 4px 8px; border-radius: 999px;
+          background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+  #bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 14px max(10px, env(safe-area-inset-bottom));
+            transition: opacity .25s, transform .25s; }
+  #wrap.hide-ui .shade-top, #wrap.hide-ui .shade-bottom, #wrap.hide-ui #top, #wrap.hide-ui #bottom { opacity: 0; }
+  #wrap.hide-ui #bottom { transform: translateY(8px); pointer-events: none; }
+  #wrap.hide-ui #top { transform: translateY(-8px); pointer-events: none; }
+
+  /* seek bar */
+  #seek { position: relative; height: 22px; display: flex; align-items: center; cursor: pointer; touch-action: none; margin: 0 4px; }
+  #rail { position: relative; width: 100%; height: 4px; border-radius: 99px; background: rgba(255,255,255,.22); transition: height .15s; overflow: visible; }
+  #seek:hover #rail, #seek.drag #rail { height: 6px; }
+  #buf, #played { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; width: 0; }
+  #buf { background: rgba(255,255,255,.35); }
+  #played { background: #fff; }
+  #knob { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff;
+          box-shadow: 0 0 0 4px rgba(255,255,255,.18); transform: scale(0); transition: transform .15s; left: 0; }
+  #seek:hover #knob, #seek.drag #knob { transform: scale(1); }
+  #tip { position: absolute; bottom: 26px; transform: translateX(-50%); padding: 4px 8px; border-radius: 8px; font-size: 12px; font-variant-numeric: tabular-nums;
+         background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: none; white-space: nowrap; }
+  #seek:hover #tip, #seek.drag #tip { display: block; }
+
+  /* control row */
+  #row { display: flex; align-items: center; gap: 4px; height: 48px; }
+  .btn { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 12px; transition: background .15s, transform .1s; }
+  .btn:hover { background: rgba(255,255,255,.1); }
+  .btn:active { transform: scale(.92); }
+  #time { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--dim); padding: 0 8px; white-space: nowrap; }
+  #time b { color: var(--ui); font-weight: 600; }
+  .grow { flex: 1; }
+  #vol { display: flex; align-items: center; }
+  #volRange { width: 0; opacity: 0; transition: width .2s, opacity .2s; accent-color: #fff; height: 4px; margin: 0; cursor: pointer; }
+  #vol:hover #volRange, #volRange:focus { width: 84px; opacity: 1; margin: 0 8px 0 2px; }
+  #cc { position: relative; }
+  #cc .bar { position: absolute; left: 11px; right: 11px; bottom: 7px; height: 2px; border-radius: 2px; background: #fff; transform: scaleX(0); transition: transform .2s; }
+  #cc.on .bar { transform: scaleX(1); }
+
+  /* settings */
+  #menu { position: absolute; right: 14px; bottom: 76px; min-width: 210px; padding: 6px; border-radius: 16px; display: none;
+          background: rgba(18,18,22,.86); border: 1px solid var(--line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+          box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+  #menu.open { display: block; animation: pop .15s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+  .mh { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); padding: 8px 10px 4px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 6px 8px; }
+  .opt { padding: 7px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.08); }
+  .opt:hover { background: rgba(255,255,255,.16); }
+  .opt.on { background: #fff; color: #111; }
+
+  /* center */
+  #big { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; display: none; place-items: center;
+         background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+         box-shadow: 0 10px 40px rgba(0,0,0,.45); transition: transform .15s, background .15s; }
+  #big:hover { transform: scale(1.06); background: rgba(255,255,255,.24); }
+  #big svg { width: 32px; height: 32px; fill: #fff; stroke: none; margin-left: 4px; }
+  #wrap.paused #big { display: grid; }
+  #spinner { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; pointer-events: none;
+             border: 3px solid rgba(255,255,255,.18); border-top-color: #fff; animation: spin .8s linear infinite; }
+  #wrap.ready:not(.waiting) #spinner { display: none; }
+  #wrap.waiting #big { display: none; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .ripple { position: absolute; top: 50%; width: 96px; height: 96px; margin-top: -48px; border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+            background: rgba(255,255,255,.14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 13px; font-weight: 700; animation: fade .6s ease-out forwards; }
+  .ripple.l { left: 12%; } .ripple.r { right: 12%; }
+  @keyframes fade { from { opacity: 1; transform: scale(.9); } to { opacity: 0; transform: scale(1.1); } }
+  #error { position: absolute; inset: 0; display: none; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center;
+           color: var(--dim); padding: 24px; background: #000; }
+  #error svg { width: 40px; height: 40px; color: rgba(255,255,255,.5); }
+  #wrap.failed #error { display: flex; }
+
+  @media (max-width: 520px) {
+    #back, #fwd, #pip { display: none; }
+    .btn { width: 40px; height: 40px; }
+    #time { padding: 0 4px; font-size: 12px; }
+    #menu { right: 8px; bottom: 70px; }
+  }
+  @media (hover: none) { #volRange { display: none; } #seek #knob { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<video id="video" controls playsinline autoplay crossorigin="anonymous"></video>
-<div id="tracks" role="group" aria-label="Аудио"></div>
-<div id="spinner"></div>
-<div id="error">Стриймът не се зарежда. Избери друг плейър.</div>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js"></script>
+<div id="wrap" class="paused" tabindex="0">
+  <video id="video" playsinline autoplay crossorigin="anonymous" preload="auto"></video>
+  <div class="shade-top"></div>
+  <div class="shade-bottom"></div>
+  <div id="spinner" aria-hidden="true"></div>
+  <button id="big" type="button" aria-label="Пусни"><svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></button>
+  <div id="top"><span class="pill">БГ АУДИО</span><span id="title"></span></div>
+  <div id="menu" role="menu" aria-label="Настройки">
+    <div id="audioBox" hidden><div class="mh">Аудио</div><div class="opts" id="audioOpts"></div></div>
+    <div class="mh">Скорост</div><div class="opts" id="speedOpts"></div>
+  </div>
+  <div id="bottom">
+    <div id="seek" role="slider" aria-label="Позиция" tabindex="0" aria-valuemin="0">
+      <div id="rail"><div id="buf"></div><div id="played"></div><div id="knob"></div></div>
+      <div id="tip">0:00</div>
+    </div>
+    <div id="row">
+      <button class="btn" id="play" type="button" aria-label="Пусни"></button>
+      <button class="btn" id="back" type="button" aria-label="Назад 10 секунди"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.5" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">10</text></svg></button>
+      <button class="btn" id="fwd" type="button" aria-label="Напред 10 секунди"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">10</text></svg></button>
+      <div id="vol">
+        <button class="btn" id="mute" type="button" aria-label="Без звук"></button>
+        <input id="volRange" type="range" min="0" max="1" step="0.05" value="1" aria-label="Сила на звука">
+      </div>
+      <div id="time"><b id="cur">0:00</b> / <span id="dur">0:00</span></div>
+      <div class="grow"></div>
+      <button class="btn" id="cc" type="button" aria-label="Субтитри" hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 10.5a2 2 0 1 0 0 3M16.5 10.5a2 2 0 1 0 0 3"/></svg><span class="bar"></span></button>
+      <button class="btn" id="gear" type="button" aria-label="Настройки" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="btn" id="pip" type="button" aria-label="Картина в картината" hidden><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="12" y="11" width="7" height="6" rx="1.5"/></svg></button>
+      <button class="btn" id="fs" type="button" aria-label="Цял екран"></button>
+    </div>
+  </div>
+  <div id="error"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><div>Стриймът не се зарежда. Избери друг плейър.</div></div>
+</div>
 <script>
 (function () {
   var params = new URLSearchParams(location.hash.slice(1));
@@ -59,15 +177,23 @@
   var sub = params.get("sub");
   var start = parseFloat(params.get("start")) || 0;
   var video = document.getElementById("video");
-  var tracksBox = document.getElementById("tracks");
-  var spinner = document.getElementById("spinner");
-  var errorBox = document.getElementById("error");
+  var wrap = document.getElementById("wrap");
+  var $ = function (id) { return document.getElementById(id); };
 
-  if (params.get("title")) document.title = params.get("title");
+  var ICON = {
+    play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" fill="currentColor" stroke="none"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/></svg>',
+    vol: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+    volLow: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
+    mute: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m22 9-6 6M16 9l6 6"/></svg>',
+    fs: '<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+    fsExit: '<svg viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
+  };
+
+  if (params.get("title")) { document.title = params.get("title"); $("title").textContent = params.get("title"); }
 
   function fail() {
-    spinner.style.display = "none";
-    errorBox.style.display = "flex";
+    wrap.classList.add("failed");
     // The app listens for this and moves on to the next player.
     try { parent.postMessage({ type: "BG_AUDIO_FAILED" }, "*"); } catch (e) {}
   }
@@ -75,6 +201,19 @@
   if (!master && !file) return fail();
   if (file) video.removeAttribute("crossorigin");
 
+  // ---- saved preferences (same origin as the site) ----
+  function pref(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem("bgPlayer." + key);
+      localStorage.setItem("bgPlayer." + key, String(value));
+    } catch (e) { return null; }
+  }
+  var savedVol = parseFloat(pref("volume"));
+  if (savedVol >= 0 && savedVol <= 1) video.volume = savedVol;
+  if (pref("muted") === "1") video.muted = true;
+
+  // ---- subtitles ----
+  var textTrack = null;
   if (sub) {
     var track = document.createElement("track");
     track.kind = "subtitles";
@@ -82,11 +221,265 @@
     track.label = "Български";
     track.src = sub;
     video.appendChild(track);
+    textTrack = track.track;
+    track.addEventListener("load", placeCues);
+    textTrack.mode = pref("subs") === "1" ? "showing" : "hidden";
+    $("cc").hidden = false;
+  }
+  // Lines up from the bottom: above the controls while they show, low otherwise.
+  function placeCues() {
+    if (!textTrack || !textTrack.cues) return;
+    var line = wrap.classList.contains("hide-ui") ? -2 : (wrap.clientWidth < 520 ? -4 : -5);
+    for (var i = 0; i < textTrack.cues.length; i++) {
+      var c = textTrack.cues[i];
+      if (c.line !== line) { c.snapToLines = true; c.line = line; }
+    }
+  }
+  function drawCc() { $("cc").classList.toggle("on", !!textTrack && textTrack.mode === "showing"); }
+  function toggleCc() {
+    if (!textTrack) return;
+    textTrack.mode = textTrack.mode === "showing" ? "hidden" : "showing";
+    pref("subs", textTrack.mode === "showing" ? 1 : 0);
+    drawCc();
+  }
+  drawCc();
+
+  // ---- time and seek bar ----
+  function fmt(s) {
+    if (!isFinite(s) || s < 0) s = 0;
+    s = Math.floor(s);
+    var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0");
+  }
+  var seek = $("seek"), dragging = false, dragPos = 0;
+  function duration() { return isFinite(video.duration) ? video.duration : 0; }
+  function drawTime() {
+    var d = duration(), t = dragging ? dragPos * d : video.currentTime;
+    var p = d ? Math.min(1, t / d) : 0;
+    $("played").style.width = p * 100 + "%";
+    $("knob").style.left = p * 100 + "%";
+    $("cur").textContent = fmt(t);
+    $("dur").textContent = fmt(d);
+    seek.setAttribute("aria-valuemax", Math.floor(d));
+    seek.setAttribute("aria-valuenow", Math.floor(t));
+    seek.setAttribute("aria-valuetext", fmt(t) + " от " + fmt(d));
+  }
+  function drawBuffer() {
+    var d = duration(), b = video.buffered, end = 0;
+    for (var i = 0; i < b.length; i++) if (b.start(i) <= video.currentTime + 1) end = Math.max(end, b.end(i));
+    $("buf").style.width = (d ? Math.min(1, end / d) * 100 : 0) + "%";
+  }
+  function posFrom(e) {
+    var r = $("rail").getBoundingClientRect();
+    return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  }
+  function showTip(p) {
+    $("tip").textContent = fmt(p * duration());
+    $("tip").style.left = Math.max(24, Math.min(seek.clientWidth - 24, p * seek.clientWidth)) + "px";
+  }
+  seek.addEventListener("pointermove", function (e) {
+    var p = posFrom(e);
+    showTip(p);
+    if (dragging) { dragPos = p; drawTime(); }
+  });
+  seek.addEventListener("pointerdown", function (e) {
+    if (!duration()) return;
+    dragging = true; dragPos = posFrom(e);
+    seek.classList.add("drag");
+    seek.setPointerCapture(e.pointerId);
+    showTip(dragPos); drawTime(); wake();
+  });
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    seek.classList.remove("drag");
+    video.currentTime = dragPos * duration();
+  }
+  seek.addEventListener("pointerup", endDrag);
+  seek.addEventListener("pointercancel", endDrag);
+  seek.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.stopPropagation(); e.preventDefault(); skip(e.key === "ArrowLeft" ? -5 : 5); }
+  });
+
+  // ---- play / skip / volume ----
+  function togglePlay() { if (video.paused || video.ended) video.play().catch(function () {}); else video.pause(); }
+  function skip(sec, side) {
+    if (!duration()) return;
+    video.currentTime = Math.max(0, Math.min(duration() - 0.5, video.currentTime + sec));
+    if (side) ripple(side, (sec > 0 ? "+" : "") + sec + " сек");
+    wake();
+  }
+  function drawPlay() {
+    var paused = video.paused || video.ended;
+    wrap.classList.toggle("paused", paused);
+    $("play").innerHTML = paused ? ICON.play : ICON.pause;
+    $("play").setAttribute("aria-label", paused ? "Пусни" : "Пауза");
+    if (paused) show(); else wake();
+  }
+  function drawVol() {
+    var m = video.muted || video.volume === 0;
+    $("mute").innerHTML = m ? ICON.mute : video.volume < 0.5 ? ICON.volLow : ICON.vol;
+    $("mute").setAttribute("aria-label", m ? "Със звук" : "Без звук");
+    $("volRange").value = m ? 0 : video.volume;
+  }
+  $("play").onclick = togglePlay;
+  $("big").onclick = togglePlay;
+  $("back").onclick = function () { skip(-10); };
+  $("fwd").onclick = function () { skip(10); };
+  $("mute").onclick = function () {
+    video.muted = !video.muted;
+    if (!video.muted && video.volume === 0) video.volume = 0.6;
+  };
+  $("volRange").oninput = function () { video.volume = parseFloat(this.value); video.muted = video.volume === 0; };
+  video.addEventListener("volumechange", function () { drawVol(); pref("volume", video.volume); pref("muted", video.muted ? 1 : 0); });
+  $("cc").onclick = toggleCc;
+
+  // ---- settings: speed and audio ----
+  var speeds = [0.75, 1, 1.25, 1.5, 2];
+  function drawSpeed() {
+    var box = $("speedOpts"); box.innerHTML = "";
+    speeds.forEach(function (s) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt" + (video.playbackRate === s ? " on" : "");
+      b.textContent = s === 1 ? "Нормална" : s + "×";
+      b.onclick = function () { video.playbackRate = s; drawSpeed(); };
+      box.appendChild(b);
+    });
+  }
+  drawSpeed();
+  var audio = { list: [], current: -1, pick: null };
+  function drawAudio() {
+    $("audioBox").hidden = audio.list.length < 2;
+    var box = $("audioOpts"); box.innerHTML = "";
+    audio.list.forEach(function (name, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt" + (i === audio.current ? " on" : "");
+      b.textContent = name;
+      b.onclick = function () { audio.pick(i); };
+      box.appendChild(b);
+    });
+  }
+  function isBg(lang, name) { return /^(bg|bul)/i.test(lang || "") || /българ/i.test(name || ""); }
+  function label(lang, name) { return isBg(lang, name) ? "Български" : (name || (lang ? lang.toUpperCase() : "Аудио")); }
+  // Own files: Safari exposes the file's audio tracks; others play the default (БГ) one.
+  if (file && video.audioTracks) {
+    var syncFileAudio = function () {
+      var t = video.audioTracks;
+      audio.list = []; audio.current = -1;
+      for (var i = 0; i < t.length; i++) { audio.list.push(label(t[i].language, t[i].label)); if (t[i].enabled) audio.current = i; }
+      drawAudio();
+    };
+    audio.pick = function (i) { var t = video.audioTracks; for (var j = 0; j < t.length; j++) t[j].enabled = j === i; syncFileAudio(); };
+    video.audioTracks.addEventListener("addtrack", syncFileAudio);
+    video.audioTracks.addEventListener("change", syncFileAudio);
+  }
+  var menu = $("menu");
+  $("gear").onclick = function (e) { e.stopPropagation(); menu.classList.toggle("open"); wake(); };
+  menu.addEventListener("click", function (e) { e.stopPropagation(); });
+  document.addEventListener("click", function () { menu.classList.remove("open"); });
+
+  // ---- fullscreen and picture-in-picture ----
+  var fsEl = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
+  function toggleFs() {
+    if (fsEl()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    var req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+    if (req) {
+      var p = req.call(wrap);
+      if (p && p.catch) p.catch(nativeFs);
+    } else nativeFs();
+  }
+  // iPhone: only the <video> itself can go full screen (with Apple's controls).
+  function nativeFs() { if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); }
+  function drawFs() { $("fs").innerHTML = fsEl() ? ICON.fsExit : ICON.fs; $("fs").setAttribute("aria-label", fsEl() ? "Изход от цял екран" : "Цял екран"); }
+  $("fs").onclick = toggleFs;
+  document.addEventListener("fullscreenchange", drawFs);
+  document.addEventListener("webkitfullscreenchange", drawFs);
+  drawFs();
+  if (document.pictureInPictureEnabled && !video.disablePictureInPicture) {
+    $("pip").hidden = false;
+    $("pip").onclick = function () {
+      (document.pictureInPictureElement ? document.exitPictureInPicture() : video.requestPictureInPicture()).catch(function () {});
+    };
   }
 
-  ["playing", "loadeddata"].forEach(function (name) {
-    video.addEventListener(name, function () { spinner.style.display = "none"; });
+  // ---- controls hide while playing ----
+  var idleTimer = 0;
+  function show() { wrap.classList.remove("hide-ui", "idle"); clearTimeout(idleTimer); placeCues(); }
+  function wake() {
+    show();
+    if (video.paused || dragging || menu.classList.contains("open")) return;
+    idleTimer = setTimeout(function () {
+      if (!video.paused && !dragging && !menu.classList.contains("open")) { wrap.classList.add("hide-ui", "idle"); placeCues(); }
+    }, 2800);
+  }
+  wrap.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") wake(); });
+  wrap.addEventListener("mouseleave", function () { if (!video.paused) { wrap.classList.add("hide-ui"); placeCues(); } });
+
+  // Taps on the picture: mouse click = play/pause; touch = show/hide the
+  // controls, and a double tap on the left/right third skips 10 s.
+  function ripple(side, text) {
+    var r = document.createElement("div");
+    r.className = "ripple " + side; r.textContent = text;
+    wrap.appendChild(r);
+    setTimeout(function () { r.remove(); }, 650);
+  }
+  var lastTap = 0, tapTimer = 0, clickTimer = 0, lastTouch = 0;
+  video.addEventListener("pointerup", function (e) {
+    if (menu.classList.contains("open")) return menu.classList.remove("open");
+    if (e.pointerType === "mouse") {
+      // Wait a moment: a double click is full screen, not pause + play.
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(togglePlay, 220);
+      return;
+    }
+    var now = Date.now(), x = e.clientX / wrap.clientWidth;
+    lastTouch = now;
+    if (now - lastTap < 300 && (x < 0.35 || x > 0.65)) {
+      clearTimeout(tapTimer); lastTap = 0;
+      return skip(x < 0.5 ? -10 : 10, x < 0.5 ? "l" : "r");
+    }
+    lastTap = now;
+    tapTimer = setTimeout(function () {
+      if (wrap.classList.contains("hide-ui")) wake(); else if (!video.paused) { wrap.classList.add("hide-ui"); placeCues(); }
+    }, 260);
   });
+  video.addEventListener("dblclick", function () {
+    if (Date.now() - lastTouch < 600) return; // touch double taps skip instead
+    clearTimeout(clickTimer);
+    toggleFs();
+  });
+
+  // ---- keyboard ----
+  wrap.addEventListener("keydown", function (e) {
+    if (e.target.tagName === "INPUT" && e.key !== "Escape") return;
+    var k = e.key.toLowerCase(), done = true;
+    if (k === " " || k === "k") togglePlay();
+    else if (k === "arrowleft" || k === "j") skip(-10, "l");
+    else if (k === "arrowright" || k === "l") skip(10, "r");
+    else if (k === "arrowup") video.volume = Math.min(1, video.volume + 0.1);
+    else if (k === "arrowdown") video.volume = Math.max(0, video.volume - 0.1);
+    else if (k === "f") toggleFs();
+    else if (k === "m") $("mute").click();
+    else if (k === "c") toggleCc();
+    else if (k === "escape") menu.classList.remove("open");
+    else done = false;
+    if (done) { e.preventDefault(); wake(); }
+  });
+  wrap.focus({ preventScroll: true });
+
+  // ---- video events ----
+  video.addEventListener("play", drawPlay);
+  video.addEventListener("pause", drawPlay);
+  video.addEventListener("ended", drawPlay);
+  video.addEventListener("timeupdate", drawTime);
+  video.addEventListener("durationchange", drawTime);
+  video.addEventListener("progress", drawBuffer);
+  video.addEventListener("timeupdate", drawBuffer);
+  video.addEventListener("waiting", function () { wrap.classList.add("waiting"); });
+  ["playing", "loadeddata", "canplay", "seeked"].forEach(function (name) {
+    video.addEventListener(name, function () { wrap.classList.add("ready"); wrap.classList.remove("waiting"); });
+  });
+  drawPlay(); drawVol();
 
   // The app saves where the viewer stopped from these.
   var lastReport = 0;
@@ -108,42 +501,50 @@
     }, { once: true });
   }
 
-  function isBg(track) {
-    return /^(bg|bul)/i.test(track.lang || "") || /българ/i.test(track.name || "");
-  }
+  function autoplay() { video.play().catch(function () { drawPlay(); wrap.classList.add("ready"); }); }
 
   if (file) {
     video.addEventListener("error", fail);
     video.src = file;
-  } else if (window.Hls && Hls.isSupported()) {
+    autoplay();
+  } else if (!window.MediaSource && video.canPlayType("application/vnd.apple.mpegurl")) {
+    // iPhone: native HLS, no hls.js download.
+    video.src = master;
+    video.addEventListener("error", fail);
+    autoplay();
+  } else {
+    // Streams only: hls.js is fetched here, so our own files never pay for it.
+    var s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js";
+    s.onerror = fail;
+    s.onload = startHls;
+    document.head.appendChild(s);
+  }
+
+  function startHls() {
+    if (!window.Hls || !Hls.isSupported()) {
+      if (video.canPlayType("application/vnd.apple.mpegurl")) { video.src = master; video.addEventListener("error", fail); return autoplay(); }
+      return fail();
+    }
     // Start on the first segment as soon as it's in, and fetch it while the
     // playlist is still being parsed; a short forward buffer gets playback
     // going sooner (the stream is one quality, so there's nothing to pick).
     var hls = new Hls({ enableWorker: true, startFragPrefetch: true, maxBufferLength: 20, backBufferLength: 30, startPosition: start > 0 ? start : -1 });
     var fatal = 0;
-
-    function drawTracks() {
-      var list = hls.audioTracks || [];
-      tracksBox.innerHTML = "";
-      tracksBox.style.display = list.length > 1 ? "flex" : "none";
-      list.forEach(function (track, index) {
-        var button = document.createElement("button");
-        button.textContent = isBg(track) ? "БГ" : (track.lang ? track.lang.slice(0, 2).toUpperCase() : track.name);
-        button.title = track.name || "";
-        if (index === hls.audioTrack) button.className = "on";
-        button.onclick = function () { hls.audioTrack = index; };
-        tracksBox.appendChild(button);
-      });
+    function syncHlsAudio() {
+      audio.list = (hls.audioTracks || []).map(function (t) { return label(t.lang, t.name); });
+      audio.current = hls.audioTrack;
+      drawAudio();
     }
-
+    audio.pick = function (i) { hls.audioTrack = i; };
     hls.on(Hls.Events.MANIFEST_PARSED, function () {
-      var bg = (hls.audioTracks || []).findIndex(isBg);
+      var bg = (hls.audioTracks || []).findIndex(function (t) { return isBg(t.lang, t.name); });
       if (bg >= 0 && hls.audioTrack !== bg) hls.audioTrack = bg;
-      drawTracks();
-      video.play().catch(function () {});
+      syncHlsAudio();
+      autoplay();
     });
-    hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, drawTracks);
-    hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, drawTracks);
+    hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncHlsAudio);
+    hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, syncHlsAudio);
     hls.on(Hls.Events.ERROR, function (event, data) {
       if (!data.fatal) return;
       fatal++;
@@ -154,11 +555,6 @@
     });
     hls.loadSource(master);
     hls.attachMedia(video);
-  } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-    video.src = master;
-    video.addEventListener("error", fail);
-  } else {
-    fail();
   }
 })();
 </script>
