@@ -1,3 +1,4 @@
+import { cleanCatalogId } from "@/lib/tmdb";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -14,7 +15,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const { id } = await params;
+  const id = cleanCatalogId((await params).id);
   const series = await loadSeries(id);
   if (!series) return { title: "Сериалът не е намерен", robots: { index: false } };
 
@@ -26,7 +27,7 @@ export default async function SeriesDetailsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
+  const id = cleanCatalogId((await params).id);
   const series = await loadSeries(id);
   if (!series) notFound();
 

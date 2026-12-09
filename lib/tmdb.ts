@@ -38,7 +38,29 @@ export function getMovieSlug(movie: {
   return `${encodeURIComponent(movie.originalTitle ?? movie.title)}-${getMovieId(movie)}`;
 }
 
+/**
+ * The id at the end of a catalog URL segment, letters and digits only.
+ * "100% Wolf-520946" (an already-decoded "%") must not throw, and an encoded
+ * query in the path ("…-559562%3F__lc%3Dbg%26", Sentry BACKEND-6/7) must not
+ * reach the services as part of the id.
+ */
+export function cleanCatalogId(raw: string): string {
+  let s = raw;
+  try {
+    s = decodeURIComponent(raw);
+  } catch {
+    // a lone "%" in an already-decoded title
+  }
+  return s.match(/^[A-Za-z0-9]+/)?.[0] ?? "";
+}
+
 export function parseMovieIdFromSlug(slug: string) {
-  const parts = decodeURIComponent(slug).split("-");
-  return parts[parts.length - 1] ?? "";
+  let s = slug;
+  try {
+    s = decodeURIComponent(slug);
+  } catch {
+    // "100% Wolf-520946": already decoded
+  }
+  const parts = s.split("-");
+  return cleanCatalogId(parts[parts.length - 1] ?? "");
 }
