@@ -10,6 +10,12 @@ const mac = (problems: string[]) => ({ device: "mac-1440", os: "macOS 15.6 · Sa
 const phone = (extra: object) => ({ device: "iPhone 17 Pro Max", os: "iOS 26.2", driver: "safaridriver", pages: [], ...extra });
 
 describe("device check summary", () => {
+  it("a phone skipped for time is neither a problem nor an alarm", () => {
+    const s = summarize({ base: "x", runs: [mac([]), { device: "iPhone SE (3rd generation)", os: "iOS 26.2", skipped: "time budget used" }] });
+    assert.equal(s.bad, 0);
+    assert.match(s.markdown, /⏭️ time budget used/);
+  });
+
   it("all fine: no alarm", () => {
     const s = summarize({ base: "x", runs: [mac([]), phone({})] });
     assert.equal(s.bad, 0);

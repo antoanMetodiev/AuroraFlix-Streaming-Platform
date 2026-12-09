@@ -16,7 +16,9 @@ on:
     branches: [device-check]
 
 concurrency:
-  group: device-check
+  # Per branch: a test push to another branch must not cancel the check of a
+  # production deploy on main (it did, 2026-12-09).
+  group: device-check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,7 +40,7 @@ jobs:
             ios: '26'
             only: ios
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -52,7 +54,7 @@ jobs:
           sudo safaridriver --enable
           xcrun simctl list runtimes
       - name: Run device check
-        timeout-minutes: 30
+        timeout-minutes: 45
         env:
           IOS_MAJOR: ${{ matrix.ios }}
           # A real problem on Mac Safari fails the run, so GitHub emails the owner.

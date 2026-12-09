@@ -242,6 +242,13 @@ async function runIos() {
     const supported = new Set(rt.supportedDeviceTypes.map((d) => d.name));
     for (const name of IOS_DEVICES) {
       if (!supported.has(name)) continue;
+      // Time budget: stop starting new simulators so the run ends, and
+      // uploads its screenshots, well before the step's limit.
+      if (Date.now() - IOS_STARTED > IOS_BUDGET_MS) {
+        console.log(`skip ${name} iOS ${rt.version}: time budget used`);
+        report.runs.push({ device: name, os: `iOS ${rt.version}`, skipped: "time budget used" });
+        continue;
+      }
       await runOneIos(rt, name).catch((e) => {
         const os = `iOS ${rt.version}`;
         const run = report.runs.find((r) => r.device === name && r.os === os);
@@ -279,6 +286,8 @@ async function openUrl(udid, url) {
 
 // Once safaridriver can't drive a simulator, don't wait 2 min on every next one.
 let simDriverBroken = "";
+const IOS_STARTED = Date.now();
+const IOS_BUDGET_MS = (Number(process.env.IOS_BUDGET_MIN) || 32) * 60_000;
 
 async function runOneIos(rt, name) {
   const label = `${name} · iOS ${rt.version}`;
@@ -435,7 +444,7 @@ export function summarize(rep) {
     if (r.error) probs.unshift("ERROR: " + r.error);
     if (probs.length) bad++;
     if (probs.length && isMacRun(r)) alarm++;
-    const ok = r.driver === "simctl-only" ? `📷 screenshots only (${(r.pages || []).length} pages, no layout checks)` : "✅";
+    const ok = r.skipped ? `⏭️ ${r.skipped}` : r.driver === "simctl-only" ? `📷 screenshots only (${(r.pages || []).length} pages, no layout checks)` : "✅";
     const mark = isMacRun(r) ? "❌ " : "⚠️ ";
     lines.push(`| ${r.device} | ${r.os} | ${r.driver ?? "-"} | ${probs.length ? mark + probs.join("<br>") : ok} |`);
   }
