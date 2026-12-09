@@ -1,0 +1,67 @@
+name: Device check (iPhone / iPad / Mac Safari)
+
+# Opens the live site in real Safari on iPhone simulators and on macOS, takes
+# screenshots of the main pages (+ the open mobile menu) and runs layout
+# checks. Free: the repo is public, so macOS runners cost nothing.
+# Results: the run's Summary tab + artifact "device-check-<runner>" (PNGs).
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 6 * * *' # every day 08:30 BG time
+  workflow_run:
+    workflows: ['Deploy to Oracle (Node server)']
+    types: [completed]
+  push:
+    branches: [device-check]
+
+concurrency:
+  group: device-check
+  cancel-in-progress: true
+
+jobs:
+  safari:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    strategy:
+      fail-fast: false
+      # One at a time: free macOS runners are scarce and a second job often
+      # waited in the queue until it was cancelled.
+      max-parallel: 1
+      matrix:
+        # Both on macos-15: it has iOS 18 and 26 simulators, and macos-26 was
+        # too slow (simctl calls timed out). Mac Safari runs only once.
+        include:
+          - runner: macos-15
+            ios: '18'
+            only: all
+          - runner: macos-15
+            ios: '26'
+            only: ios
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Wait for the new build to be live
+        if: github.event_name == 'workflow_run'
+        run: sleep 90
+      - name: Enable safaridriver
+        run: |
+          sudo safaridriver --enable
+          xcrun simctl list runtimes
+      - name: Run device check
+        timeout-minutes: 30
+        env:
+          IOS_MAJOR: ${{ matrix.ios }}
+        run: node scripts/device-check/run.mjs --out device-check-out --only ${{ matrix.only }}
+      - name: Summary
+        if: always()
+        run: cat device-check-out/summary.md >> "$GITHUB_STEP_SUMMARY" || echo "no summary" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-check-ios${{ matrix.ios }}
+          path: device-check-out
+          retention-days: 14
