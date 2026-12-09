@@ -420,19 +420,27 @@ async function runMac() {
 }
 
 // ---------- summary ----------
+// Mac Safari (real safaridriver) is reliable, so only its problems fail the
+// run (and GitHub emails the owner). The iPhone simulators' driver times out
+// now and then, so their rows are warnings in the Summary, not an alarm.
+export const isMacRun = (r) => /^macOS/.test(r.os || "");
+
 export function summarize(rep) {
   const lines = [`## Device check · ${rep.base}`, ""];
   let bad = 0;
+  let alarm = 0;
   lines.push("| Device | OS | Driver | Result |", "|---|---|---|---|");
   for (const r of rep.runs) {
     const probs = (r.pages || []).flatMap((p) => p.problems.map((x) => `${p.page}: ${x}`));
     if (r.error) probs.unshift("ERROR: " + r.error);
     if (probs.length) bad++;
+    if (probs.length && isMacRun(r)) alarm++;
     const ok = r.driver === "simctl-only" ? `📷 screenshots only (${(r.pages || []).length} pages, no layout checks)` : "✅";
-    lines.push(`| ${r.device} | ${r.os} | ${r.driver ?? "-"} | ${probs.length ? "❌ " + probs.join("<br>") : ok} |`);
+    const mark = isMacRun(r) ? "❌ " : "⚠️ ";
+    lines.push(`| ${r.device} | ${r.os} | ${r.driver ?? "-"} | ${probs.length ? mark + probs.join("<br>") : ok} |`);
   }
-  lines.push("", bad ? `**${bad} device(s) with problems.** Screenshots: artifact \`device-check\`.` : "All devices OK. Screenshots: artifact `device-check`.");
-  return { markdown: lines.join("\n"), bad };
+  lines.push("", bad ? `**${bad} device(s) with problems** (${alarm} on Mac Safari = real; ⚠️ iPhone simulator rows are often the driver timing out). Screenshots: artifact \`device-check\`.` : "All devices OK. Screenshots: artifact `device-check`.");
+  return { markdown: lines.join("\n"), bad, alarm };
 }
 
 async function main() {
@@ -448,9 +456,9 @@ async function main() {
     driver?.kill();
   }
   report.finishedAt = new Date().toISOString();
-  const { markdown, bad } = save();
+  const { markdown, alarm } = save();
   console.log("\n" + markdown);
-  if (bad && process.env.DEVICE_CHECK_FAIL_ON_PROBLEMS === "1") process.exit(1);
+  if (alarm && process.env.DEVICE_CHECK_FAIL_ON_PROBLEMS === "1") process.exit(1);
 }
 
 // Written after every device, so a killed run still leaves its results

@@ -55,6 +55,8 @@ jobs:
         timeout-minutes: 30
         env:
           IOS_MAJOR: ${{ matrix.ios }}
+          # A real problem on Mac Safari fails the run, so GitHub emails the owner.
+          DEVICE_CHECK_FAIL_ON_PROBLEMS: '1'
         run: node scripts/device-check/run.mjs --out device-check-out --only ${{ matrix.only }}
       - name: Summary
         if: always()
