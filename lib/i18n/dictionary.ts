@@ -287,8 +287,8 @@ export const dictionary = {
   },
   "subRequest.title": { en: "No Bulgarian subtitles yet", bg: "Още няма български субтитри" },
   "subRequest.hint": {
-    en: "Ask for them and we'll look right away — if nobody has them, we'll translate them within about 3 hours.",
-    bg: "Поръчай ги и ще ги потърсим веднага — ако никъде ги няма, ще ги преведем до около 3 часа.",
+    en: "Ask for them and we'll look right away — if nobody has them, we'll translate them, usually within 15 minutes.",
+    bg: "Поръчай ги и ще ги потърсим веднага — ако никъде ги няма, ще ги преведем, обикновено до 15 минути.",
   },
   "subRequest.button": { en: "Add subtitles", bg: "Добави субтитри" },
   "subRequest.signIn": { en: "Sign in to ask for subtitles", bg: "Влез, за да поръчаш субтитри" },
@@ -296,8 +296,8 @@ export const dictionary = {
   "subRequest.searchingHint": { en: "This takes a few seconds.", bg: "Отнема няколко секунди." },
   "subRequest.queued": { en: "Subtitles ordered", bg: "Субтитрите са поръчани" },
   "subRequest.queuedHint": {
-    en: "We're translating them — they'll be ready within about 3 hours and show up here by themselves.",
-    bg: "Превеждаме ги — ще са готови до около 3 часа и ще се появят тук сами.",
+    en: "We're translating them — usually ready within 15 minutes, and they'll show up here by themselves. Sometimes it takes up to a few hours.",
+    bg: "Превеждаме ги — обикновено са готови до 15 минути и ще се появят тук сами. Понякога отнема до няколко часа.",
   },
   "subRequest.done": { en: "Subtitles added!", bg: "Субтитрите са добавени!" },
   "subRequest.none": { en: "No subtitles found", bg: "Не открихме субтитри" },
