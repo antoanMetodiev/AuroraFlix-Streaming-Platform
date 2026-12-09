@@ -1,6 +1,7 @@
 "use client";
 
 import { NAV_BADGE, NAV_ICON_BUTTON, NAV_PANEL } from "@/components/layout/nav-styles";
+import { BodyPortal, HeaderClickCatcher, useBelowSm } from "@/components/layout/header-portal";
 
 import { useEffect, useState } from "react";
 import { useUser } from "@/lib/auth";
@@ -28,6 +29,7 @@ export function NotificationsBell({ className = "" }: { className?: string }) {
   const { t } = useTranslation();
   const { isSignedIn } = useUser();
   const [isOpen, setIsOpen] = useState(false);
+  const belowSm = useBelowSm();
   const [count, setCount] = useState(0);
   const [items, setItems] = useState<FriendNotification[] | null>(null);
   const [profile, setProfile] = useState<ProfileTarget | null>(null);
@@ -102,8 +104,10 @@ export function NotificationsBell({ className = "" }: { className?: string }) {
         )}
       </button>
 
-      {isOpen && <div className="fixed inset-0 z-30" onClick={handleClose} />}
+      {isOpen && <HeaderClickCatcher onClose={handleClose} />}
 
+      {/* Phones: portalled out of the header island, see header-portal.tsx. */}
+      <BodyPortal when={belowSm}>
       <div
         className={`${NAV_PANEL} fixed inset-x-3 top-[4.25rem] z-40 origin-top p-2 transition-all duration-200 ease-out sm:absolute sm:inset-x-auto sm:top-13 sm:right-0 sm:origin-top-right sm:w-80 ${
           isOpen ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
@@ -137,6 +141,7 @@ export function NotificationsBell({ className = "" }: { className?: string }) {
           </ul>
         )}
       </div>
+      </BodyPortal>
 
       {profile && (
         <UserProfileModal

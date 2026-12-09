@@ -18,6 +18,7 @@ import { NotificationsBell } from "@/components/friends/notifications-bell";
 // ASSISTANT DISABLED: import { AssistantLauncher } from "@/components/assistant/assistant-launcher";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import { NAV_ICON_BUTTON, NAV_PANEL } from "@/components/layout/nav-styles";
+import { HeaderClickCatcher } from "@/components/layout/header-portal";
 
 // Only opened from the Android button — loaded on that click.
 const AndroidInstallDialog = dynamic(
@@ -165,7 +166,7 @@ export function Navigation() {
         {isOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
 
-      {isOpen && <div className="fixed inset-0 z-30 md:hidden" onClick={() => setIsOpen(false)} />}
+      {isOpen && <HeaderClickCatcher className="md:hidden" onClose={() => setIsOpen(false)} />}
 
       {/*
        * The primary destinations (home/movies/series/watchlist/order) now

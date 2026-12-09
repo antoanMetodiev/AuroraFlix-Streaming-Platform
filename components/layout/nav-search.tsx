@@ -6,6 +6,7 @@ import { Search, X } from "lucide-react";
 import { SearchBox } from "@/components/movies/search-box";
 import { useTranslation } from "@/lib/i18n/locale-context";
 import { NAV_ICON_BUTTON, NAV_PANEL } from "@/components/layout/nav-styles";
+import { BodyPortal, HeaderClickCatcher, useBelowSm } from "@/components/layout/header-portal";
 
 const TYPES = [
   { value: "movie", labelKey: "search.movies" },
@@ -16,6 +17,7 @@ export function NavSearch() {
   const pathname = usePathname();
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const belowSm = useBelowSm();
   const [type, setType] = useState<"movie" | "series">(pathname?.startsWith("/series") ? "series" : "movie");
 
   // Navigation is rendered once from the root layout, so this component never
@@ -47,7 +49,7 @@ export function NavSearch() {
         {isOpen ? <X size={18} /> : <Search size={18} />}
       </button>
 
-      {isOpen && <div className="fixed inset-0 z-30" onClick={() => setIsOpen(false)} />}
+      {isOpen && <HeaderClickCatcher onClose={() => setIsOpen(false)} />}
 
       {/*
        * Anchoring this to the trigger button with `absolute right-0` broke on
@@ -56,7 +58,10 @@ export function NavSearch() {
        * pinned to the button's right edge could spill off the left side of the
        * screen. Below `sm`, it's `fixed` and clamped to the viewport edges
        * instead; from `sm` up there's enough room for the original anchored popover.
+       * On phones it is portalled to <body>: inside the header island `fixed`
+       * would be measured against the narrow island, not the screen (header-portal.tsx).
        */}
+      <BodyPortal when={belowSm}>
       <div
         className={`${NAV_PANEL} fixed inset-x-3 top-[4.25rem] z-40 origin-top p-3 transition-all duration-200 ease-out sm:absolute sm:inset-x-auto sm:top-13 sm:right-0 sm:origin-top-right sm:w-96 ${
           isOpen ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
@@ -79,6 +84,7 @@ export function NavSearch() {
 
         <SearchBox key={type} type={type} focused={isOpen} onNavigate={() => setIsOpen(false)} />
       </div>
+      </BodyPortal>
     </div>
   );
 }
