@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
   return {
     title: `Order ${label}`,
     description: `Request a ${label.toLowerCase()} that's missing from the AuroraFlix catalog — we'll add it in seconds.`,
+    alternates: { canonical: `/order/${type}` },
   };
 }
 
